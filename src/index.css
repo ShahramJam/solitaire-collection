@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    background-color: #063829;
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+}
+
+.felt-table {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(16, 110, 82, 0.72) 0%, rgba(5, 58, 42, 0.96) 75%, #03261b 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 4px);
+}
+
+.ivory-card {
+  background: linear-gradient(145deg, #fffdf8 0%, #f8f2e4 65%, #efe6d1 100%);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.35);
+}
+
+.card-back-pattern {
+  background: linear-gradient(135deg, #0f2544 0%, #193863 50%, #0b1b33 100%);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 2px #d4af37;
+}
