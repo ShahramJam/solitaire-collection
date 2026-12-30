@@ -1,14 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from './audio';
+import { BowlingBoard } from './components/BowlingBoard';
 import { PlayingCard } from './components/Card';
 import { accordionGame } from './games/accordion';
 import { bigSpiderGame } from './games/bigSpider';
+import {
+  advanceBowlingRoll,
+  bowlingSolitaireGame,
+  type BowlingCustomState,
+} from './games/bowlingSolitaire';
 import { doubleCanfieldGame } from './games/doubleCanfield';
 import { fortyThievesGame } from './games/fortyThieves';
 import { freecellGame } from './games/freecell';
 import { gargantuaGame } from './games/gargantua';
 import { klondikeGame } from './games/klondike';
 import { spiderGame } from './games/spider';
+import { tripleKlondikeGame } from './games/tripleKlondike';
+import { tripleYukonGame } from './games/tripleYukon';
+
+
 import type { Card, GameDefinition, GameRulesGuide, GameState, Pile } from './types';
 
 interface RosterEntry {
@@ -102,29 +112,27 @@ const RULES_BY_GAME_ID: Record<string, GameRulesGuide> = {
   },
 };
 
-const ROSTER: RosterEntry[] = [
-  // 1 Deck
+const ROSTER: RosterEntry[] = [/*  */
   { id: 'klondike', title: 'Klondike', decks: 1, description: klondikeGame.description, game: klondikeGame },
   { id: 'freecell', title: 'FreeCell', decks: 1, description: freecellGame.description, game: freecellGame },
-  { id: 'bowling', title: 'Bowling Solitaire', decks: 1, description: 'Deal 10 cards into a triangle of pins and knock them down with math rules.' },
+  { id: 'bowling', title: 'Bowling Solitaire', decks: 1, description: bowlingSolitaireGame.description, game: bowlingSolitaireGame },
   { id: 'accordion', title: 'Accordion', decks: 1, description: accordionGame.description, game: accordionGame },
-  // 2 Decks
   { id: 'spider', title: 'Spider Solitaire', decks: 2, description: spiderGame.description, game: spiderGame },
   { id: 'forty-thieves', title: 'Forty Thieves', decks: 2, description: fortyThievesGame.description, game: fortyThievesGame },
   { id: 'double-canfield', title: 'Canfield (Double)', decks: 2, description: doubleCanfieldGame.description, game: doubleCanfieldGame },
   { id: 'gargantua', title: 'Gargantua', decks: 2, description: gargantuaGame.description, game: gargantuaGame },
-  // 3 Decks
-  { id: 'triple-klondike', title: 'Triple Klondike', decks: 3, description: 'Classic Klondike scaled up to 12 foundation piles and 13 columns.' },
-  { id: 'triple-yukon', title: 'Triple Yukon', decks: 3, description: 'Deal all 156 cards onto the board and move any face-up group.' },
+  { id: 'triple-klondike', title: 'Triple Klondike', decks: 3, description: tripleKlondikeGame.description, game: tripleKlondikeGame },
+
+  { id: 'triple-yukon', title: 'Triple Yukon', decks: 3, description: tripleYukonGame.description, game: tripleYukonGame },
+
   { id: 'triple-freecell', title: 'Triple FreeCell', decks: 3, description: 'Massive FreeCell with 12 foundation piles and 10 free spaces.' },
-  // 4 Decks
   { id: 'quad-klondike', title: 'Quadruple Klondike', decks: 4, description: 'Marathon Solitaire with 16 foundation piles and 16 columns.' },
   { id: 'big-spider', title: 'Big Spider', decks: 4, description: bigSpiderGame.description, game: bigSpiderGame },
   { id: 'four-deck-forty-thieves', title: 'Four-Deck Forty Thieves', decks: 4, description: 'Massive Forty Thieves with 16 foundations and 16 columns.' },
 ];
 
 function checkHasAnyMoves(game: GameDefinition, state: GameState): boolean {
-  if (state.won) return true;
+  if (state.won || game.layoutMode === 'pyramid') return true;
 
   const stock = state.piles.find((p) => p.type === 'stock');
   if (stock) {
@@ -158,7 +166,7 @@ function checkHasAnyMoves(game: GameDefinition, state: GameState): boolean {
 export function App() {
   const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
   const [gameState, setGameState] = useState<GameState>(() => klondikeGame.setup());
-  const [history, setHistory] = useState<GameState[]>([]);
+  const [history, setHistory] = useState<GameState[]>(new Array<GameState>());
   const [selected, setSelected] = useState<{ pileId: string; cardIndex: number } | null>(null);
   const [pointerDrag, setPointerDrag] = useState<PointerDragState | null>(null);
   const [hoverPileId, setHoverPileId] = useState<string | null>(null);
@@ -173,9 +181,68 @@ export function App() {
   const lastClickRef = useRef<{ time: number; pileId: string; cardIndex: number } | null>(null);
 
   const isOutOfMoves = useMemo(() => {
-    if (gameState.won) return false;
+    if (gameState.won || activeGame.layoutMode === 'pyramid') return false;
     return !checkHasAnyMoves(activeGame, gameState);
   }, [activeGame, gameState]);
+
+  const [autoCompleting, setAutoCompleting] = useState(false);
+
+  const canAutoComplete = useMemo(() => {
+    if (gameState.won || activeGame.layoutMode !== 'columns') return false;
+    const foundations = gameState.piles.filter((p) => p.type === 'foundation');
+    if (foundations.length === 0) return false;
+
+    // Require Stock, Waste, and Reserve to be empty, and all Tableau cards to be face-up
+    for (const p of gameState.piles) {
+      if (['stock', 'waste', 'reserve'].includes(p.type) && p.cards.length > 0) {
+        return false;
+      }
+      if (p.type === 'tableau' && p.cards.some((c) => !c.faceUp)) {
+        return false;
+      }
+    }
+
+    // Must have at least one card left outside foundations
+    return gameState.piles.some(
+      (p) => p.type !== 'foundation' && p.cards.length > 0
+    );
+  }, [activeGame, gameState]);
+
+  useEffect(() => {
+    if (!autoCompleting) return;
+    if (gameState.won) {
+      setAutoCompleting(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const foundations = gameState.piles.filter((p) => p.type === 'foundation');
+      const sourcePiles = gameState.piles.filter((p) =>
+        ['tableau', 'freecell'].includes(p.type)
+      );
+
+      for (const src of sourcePiles) {
+        if (src.cards.length === 0) continue;
+        const topIdx = src.cards.length - 1;
+        for (const f of foundations) {
+          if (activeGame.canDrop(gameState, src.id, topIdx, f.id)) {
+            const res = activeGame.onDrop(gameState, src.id, topIdx, f.id);
+            if (res.moved) {
+              applyNewState(res.piles);
+              return;
+            }
+          }
+        }
+      }
+
+      // Stop if no more cards can legally move up
+      setAutoCompleting(false);
+    }, 65);
+
+    return () => window.clearTimeout(timer);
+  }, [autoCompleting, gameState, activeGame]);
+
+
 
   useEffect(() => {
     if (gameState.won || isOutOfMoves || rulesOpen || lobbyOpen) return;
@@ -191,12 +258,16 @@ export function App() {
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   };
 
-  const applyNewState = (nextPiles: Pile[]) => {
-    const nextWon = activeGame.checkWin({ ...gameState, piles: nextPiles });
-    setHistory((prev) => [...prev, gameState]);
-    setGameState({
+  const applyNewState = (nextPiles: Pile[], nextCustom?: Record<string, unknown>) => {
+    const candidateState: GameState = {
       ...gameState,
       piles: nextPiles,
+      custom: nextCustom ?? gameState.custom,
+    };
+    const nextWon = activeGame.checkWin(candidateState);
+    setHistory((prev) => [...prev, gameState]);
+    setGameState({
+      ...candidateState,
       moves: gameState.moves + 1,
       won: nextWon,
     });
@@ -208,7 +279,7 @@ export function App() {
   const handleNewGame = (game: GameDefinition = activeGame) => {
     setActiveGame(game);
     setGameState(game.setup());
-    setHistory([]);
+    setHistory(new Array<GameState>());
     setSelected(null);
     setPointerDrag(null);
     setHoverPileId(null);
@@ -216,6 +287,7 @@ export function App() {
     setDismissedStuckAtMove(null);
     setLobbyOpen(false);
     setRulesOpen(false);
+    setAutoCompleting(false);
     soundEngine.playCardSlide();
   };
 
@@ -227,6 +299,26 @@ export function App() {
     setSelected(null);
     setPointerDrag(null);
     setDismissedStuckAtMove(null);
+    setAutoCompleting(false);
+    soundEngine.playCardSlide();
+  };
+
+  const handleBowlingCardClick = (pileId: string) => {
+    const snapshot: GameState = {
+      ...gameState,
+      piles: gameState.piles.map((p) => ({ ...p, cards: p.cards.map((c) => ({ ...c })) })),
+      custom: gameState.custom ? structuredClone(gameState.custom) : undefined,
+    };
+    const res = activeGame.onCardClick(snapshot, pileId, 0, false);
+    if (res.moved) {
+      applyNewState(res.piles, snapshot.custom);
+    }
+  };
+
+  const handleBowlingEndRoll = () => {
+    setHistory((prev) => [...prev, gameState]);
+    const nextState = advanceBowlingRoll(gameState);
+    setGameState(nextState);
     soundEngine.playCardSlide();
   };
 
@@ -358,9 +450,10 @@ export function App() {
     setPointerDrag({
       pileId: pile.id,
       cardIndex,
-      cards: activeGame.layoutMode === 'wrapping-row'
-        ? [pile.cards[pile.cards.length - 1]]
-        : pile.cards.slice(cardIndex),
+      cards:
+        activeGame.layoutMode === 'wrapping-row'
+          ? Array.of(pile.cards[pile.cards.length - 1])
+          : pile.cards.slice(cardIndex),
       cardWidth: targetDragWidth,
       startX: e.clientX,
       startY: e.clientY,
@@ -387,11 +480,11 @@ export function App() {
       setPointerDrag((prev) =>
         prev
           ? {
-              ...prev,
-              currentX: e.clientX,
-              currentY: e.clientY,
-              hasMoved: moved,
-            }
+            ...prev,
+            currentX: e.clientX,
+            currentY: e.clientY,
+            hasMoved: moved,
+          }
           : null
       );
 
@@ -446,7 +539,7 @@ export function App() {
   const leftTopPiles = useMemo(
     () =>
       gameState.piles.filter((p) =>
-        ['stock', 'waste', 'freecell', 'reserve'].includes(p.type)
+        Array.of('stock', 'waste', 'freecell', 'reserve').includes(p.type)
       ),
     [gameState.piles]
   );
@@ -468,21 +561,21 @@ export function App() {
 
   const colCount = Math.max(activeGame.maxColumns, tableauPiles.length, 7);
   const totalTopSlots = leftTopPiles.length + foundationPiles.length;
-  const shouldCompactTopRow = totalTopSlots > 13;
-  const topSlotDivisor = totalTopSlots + 1;
+  const shouldCompactTopRow = totalTopSlots > colCount + 1;
 
-  const cardWidthStyle: React.CSSProperties = {
-    width: `clamp(48px, calc((94vw - ${(colCount - 1) * 10}px) / ${colCount}), 126px)`,
-  };
+  const topSlotDivisor = totalTopSlots + 1;
 
   const rowCardWidthStyle: React.CSSProperties = {
     width: `clamp(52px, calc((92vw - 12 * 8px) / 13), 102px)`,
   };
+  const cardWidthStyle: React.CSSProperties = {
+    width: `clamp(48px, calc((94vw - ${(colCount - 1) * 10}px) / ${colCount}), 126px)`,
+  };
 
   const topCardWidthStyle: React.CSSProperties = shouldCompactTopRow
     ? {
-        width: `clamp(38px, calc((92vw - ${(topSlotDivisor - 1) * 6}px) / ${topSlotDivisor}), 96px)`,
-      }
+      width: `clamp(38px, calc((92vw - ${(topSlotDivisor - 1) * 6}px) / ${topSlotDivisor}), 96px)`,
+    }
     : cardWidthStyle;
 
   const getCardTopOffsetPx = (pile: Pile, idx: number, isFaceUp: boolean): number => {
@@ -505,10 +598,16 @@ export function App() {
   const showOutOfMovesModal = isOutOfMoves && dismissedStuckAtMove !== gameState.moves;
   const activeRules = activeGame.rules || RULES_BY_GAME_ID[activeGame.id];
 
-  // Active source card for Accordion helper highlights (shows valid 1-left and 3-left targets)
   const activeSourceForHints = isDraggingActive
     ? { pileId: pointerDrag!.pileId, cardIndex: pointerDrag!.cardIndex }
     : selected;
+
+  const bowlingCustom =
+    activeGame.layoutMode === 'pyramid'
+      ? (gameState.custom as unknown as BowlingCustomState | undefined)
+      : undefined;
+
+  const deckTiers = Array.of<1 | 2 | 3 | 4>(1, 2, 3, 4);
 
   return (
     <div className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-none">
@@ -542,34 +641,72 @@ export function App() {
 
         {/* Center Stats */}
         <div className="flex items-center gap-4 text-xs sm:text-sm bg-black/25 px-3.5 py-1.5 rounded-full border border-amber-500/20">
-          <div>
-            <span className="text-emerald-300/80 mr-1">Moves:</span>
-            <span className="font-bold text-amber-200">{gameState.moves}</span>
-          </div>
-          {activeGame.layoutMode === 'wrapping-row' && (
+          {bowlingCustom ? (
             <>
+              <div>
+                <span className="text-emerald-300/80 mr-1">Frame:</span>
+                <span className="font-bold text-amber-200">
+                  {Math.min(10, bowlingCustom.currentFrame)} / 10
+                </span>
+              </div>
               <div className="h-3.5 w-px bg-amber-500/30" />
               <div>
-                <span className="text-emerald-300/80 mr-1">Piles Left:</span>
-                <span className="font-bold text-amber-200">{rowPiles.length}</span>
+                <span className="text-emerald-300/80 mr-1">Ball:</span>
+                <span className="font-bold text-amber-200">{bowlingCustom.currentBall}</span>
+              </div>
+              <div className="h-3.5 w-px bg-amber-500/30" />
+              <div>
+                <span className="text-emerald-300/80 mr-1">Score:</span>
+                <span className="font-bold text-amber-300">
+                  {[...bowlingCustom.frames]
+                    .reverse()
+                    .find((f) => f.cumulativeScore !== null)?.cumulativeScore ?? 0}
+                </span>
               </div>
             </>
-          )}
-          <div className="h-3.5 w-px bg-amber-500/30" />
-          <div>
-            <span className="text-emerald-300/80 mr-1">Time:</span>
-            <span className="font-bold text-amber-200 font-mono">{formatTime(elapsedSeconds)}</span>
-          </div>
-          {isOutOfMoves && (
+          ) : (
             <>
+              <div>
+                <span className="text-emerald-300/80 mr-1">Moves:</span>
+                <span className="font-bold text-amber-200">{gameState.moves}</span>
+              </div>
+              {activeGame.layoutMode === 'wrapping-row' && (
+                <>
+                  <div className="h-3.5 w-px bg-amber-500/30" />
+                  <div>
+                    <span className="text-emerald-300/80 mr-1">Piles Left:</span>
+                    <span className="font-bold text-amber-200">{rowPiles.length}</span>
+                  </div>
+                </>
+              )}
               <div className="h-3.5 w-px bg-amber-500/30" />
-              <span className="text-rose-300 font-semibold text-xs">No Moves Left</span>
+              <div>
+                <span className="text-emerald-300/80 mr-1">Time:</span>
+                <span className="font-bold text-amber-200 font-mono">
+                  {formatTime(elapsedSeconds)}
+                </span>
+              </div>
+              {isOutOfMoves && (
+                <>
+                  <div className="h-3.5 w-px bg-amber-500/30" />
+                  <span className="text-rose-300 font-semibold text-xs">No Moves Left</span>
+                </>
+              )}
             </>
           )}
         </div>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
+          {canAutoComplete && !autoCompleting && (
+            <button
+              onClick={() => setAutoCompleting(true)}
+              className="px-3.5 py-1.5 rounded bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-emerald-950 font-bold text-xs sm:text-sm shadow-lg animate-pulse cursor-pointer"
+            >
+              ✨ Auto-Complete
+            </button>
+          )}
+
           <button
             onClick={handleUndo}
             disabled={history.length === 0}
@@ -586,22 +723,20 @@ export function App() {
           <button
             onClick={() => setMusicOn(soundEngine.toggleMusic())}
             title="Toggle Soft Classical Piano"
-            className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
-              musicOn
-                ? 'bg-amber-500/30 border-amber-400 text-amber-200'
-                : 'bg-emerald-900/70 border-amber-500/20 text-emerald-200/70'
-            }`}
+            className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${musicOn
+              ? 'bg-amber-500/30 border-amber-400 text-amber-200'
+              : 'bg-emerald-900/70 border-amber-500/20 text-emerald-200/70'
+              }`}
           >
             {musicOn ? '🎵 Music On' : '🎵 Music'}
           </button>
           <button
             onClick={() => setSfxOn(soundEngine.toggleSfx())}
             title="Toggle Card Sound Effects"
-            className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
-              sfxOn
-                ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
-                : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
-            }`}
+            className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${sfxOn
+              ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
+              : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
+              }`}
           >
             {sfxOn ? '🔊' : '🔇'}
           </button>
@@ -609,8 +744,15 @@ export function App() {
       </header>
 
       {/* Main Card Table Area */}
-      <main className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5">
-        {activeGame.layoutMode === 'wrapping-row' ? (
+      <main className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5" onDoubleClick={() => canAutoComplete && setAutoCompleting(true)}>
+        {activeGame.layoutMode === 'pyramid' && bowlingCustom ? (
+          <BowlingBoard
+            gameState={gameState}
+            bowlingCustom={bowlingCustom}
+            onCardClick={handleBowlingCardClick}
+            onEndRoll={handleBowlingEndRoll}
+          />
+        ) : activeGame.layoutMode === 'wrapping-row' ? (
           /* Wrapping Horizontal Row Mode (Accordion) */
           <section className="flex flex-col gap-3 flex-1">
             <div className="text-center text-xs text-emerald-200/85">
@@ -624,10 +766,8 @@ export function App() {
                 const topCard = pile.cards[topIdx];
                 if (!topCard) return null;
 
-                const isBeingDragged =
-                  isDraggingActive && pointerDrag?.pileId === pile.id;
-                const revealedCard =
-                  isBeingDragged && topIdx > 0 ? pile.cards[topIdx - 1] : null;
+                const isBeingDragged = isDraggingActive && pointerDrag?.pileId === pile.id;
+                const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards[topIdx - 1] : null;
 
                 const isValidHintTarget =
                   Boolean(activeSourceForHints) &&
@@ -639,8 +779,7 @@ export function App() {
                     pile.id
                   );
 
-                const isHoveredDrop =
-                  isDraggingActive && hoverPileId === pile.id && isValidHintTarget;
+                const isHoveredDrop = isDraggingActive && hoverPileId === pile.id && isValidHintTarget;
 
                 return (
                   <div
@@ -649,13 +788,12 @@ export function App() {
                       pileRefs.current[pile.id] = el;
                     }}
                     style={rowCardWidthStyle}
-                    className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${
-                      isHoveredDrop
-                        ? 'ring-3 ring-amber-300 scale-105 z-20'
-                        : isValidHintTarget
+                    className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${isHoveredDrop
+                      ? 'ring-3 ring-amber-300 scale-105 z-20'
+                      : isValidHintTarget
                         ? 'ring-2 ring-amber-400/85 shadow-[0_0_15px_rgba(251,191,36,0.45)]'
                         : ''
-                    }`}
+                      }`}
                   >
                     {revealedCard && (
                       <div className="w-full absolute inset-0 pointer-events-none">
@@ -665,9 +803,7 @@ export function App() {
 
                     <div
                       onPointerDown={(e) => handleCardPointerDown(e, pile, topIdx)}
-                      className={`w-full relative z-10 ${
-                        isBeingDragged ? 'opacity-0' : 'opacity-100'
-                      }`}
+                      className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
                     >
                       <PlayingCard
                         card={topCard}
@@ -676,9 +812,8 @@ export function App() {
                       />
                     </div>
 
-                    {/* Pile Stack Count Badge */}
                     {pile.cards.length > 1 && !isBeingDragged && (
-                      <div className="absolute -bottom-1.5 -right-1.5 z-20 bg-emerald-950 border border-amber-400 text-amber-200 text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow">
+                      <div className="absolute -bottom-1.5 -right-1.5 z-20 bg-emerald-950 border border-amber-400 text-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">
                         {pile.cards.length}
                       </div>
                     )}
@@ -690,7 +825,6 @@ export function App() {
         ) : (
           /* Standard Column-Based Games */
           <>
-            {/* Top Zone: Single Horizontal Row for Stock, Waste, FreeCells, Reserve & All Foundations */}
             <section className="flex flex-nowrap items-center justify-between gap-2 w-full">
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {leftTopPiles.map((pile) => {
@@ -717,9 +851,8 @@ export function App() {
                       }}
                       style={topCardWidthStyle}
                       onClick={() => !topCard && handleEmptySlotClick(pile)}
-                      className={`aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/30 bg-black/20 flex items-center justify-center relative transition-all ${
-                        isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-[1.03]' : ''
-                      } ${!topCard && canRedealStock ? 'cursor-pointer hover:border-amber-400/60' : ''}`}
+                      className={`aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/30 bg-black/20 flex items-center justify-center relative transition-all ${isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-105' : ''
+                        } ${!topCard && canRedealStock ? 'cursor-pointer hover:border-amber-400/60' : ''}`}
                     >
                       {revealedCard && (
                         <div className="w-full absolute inset-0 pointer-events-none">
@@ -782,9 +915,8 @@ export function App() {
                       }}
                       style={topCardWidthStyle}
                       onClick={() => handleEmptySlotClick(pile)}
-                      className={`aspect-[2.5/3.5] rounded-lg border border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${
-                        isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-[1.03]' : ''
-                      }`}
+                      className={`aspect-[2.5/3.5] rounded-lg border border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-105' : ''
+                        }`}
                     >
                       {revealedCard && (
                         <div className="w-full absolute inset-0 pointer-events-none">
@@ -841,9 +973,8 @@ export function App() {
                       paddingBottom: pile.cards.length > 1 ? `${totalStackOffset}px` : undefined,
                     }}
                     onClick={() => pile.cards.length === 0 && handleEmptySlotClick(pile)}
-                    className={`min-h-[340px] rounded-lg relative flex flex-col transition-all ${
-                      isValidDrop ? 'ring-2 ring-amber-400/90 bg-amber-400/10' : ''
-                    }`}
+                    className={`min-h-[340px] rounded-lg relative flex flex-col transition-all ${isValidDrop ? 'ring-2 ring-amber-400/90 bg-amber-400/10' : ''
+                      }`}
                   >
                     {pile.cards.length === 0 ? (
                       <div className="w-full aspect-[2.5/3.5] rounded-lg border border-dashed border-amber-400/20 flex items-center justify-center text-amber-300/20 text-sm font-bold">
@@ -867,9 +998,8 @@ export function App() {
                             <div
                               key={card.id}
                               onPointerDown={(e) => handleCardPointerDown(e, pile, idx)}
-                              className={`w-full ${
-                                idx === 0 ? 'relative' : 'absolute left-0 right-0'
-                              } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                              className={`w-full ${idx === 0 ? 'relative' : 'absolute left-0 right-0'
+                                } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                               style={{
                                 top: idx === 0 ? undefined : `${cumulativeTop}px`,
                                 zIndex: idx + 1,
@@ -958,14 +1088,12 @@ export function App() {
                     </h3>
                     <p className="text-amber-50 font-medium">{activeRules.objective}</p>
                   </div>
-
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">
                       Deal &amp; Setup
                     </h3>
                     <p>{activeRules.setup}</p>
                   </div>
-
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">
                       Card Movement &amp; Building
@@ -976,7 +1104,6 @@ export function App() {
                       ))}
                     </ul>
                   </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="bg-emerald-900/40 border border-amber-500/20 rounded-lg p-3">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
@@ -1050,10 +1177,24 @@ export function App() {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-40 p-4">
           <div className="bg-emerald-950 border-2 border-amber-400 rounded-xl p-8 max-w-md w-full text-center shadow-2xl">
             <div className="text-4xl mb-2">👑</div>
-            <h2 className="text-2xl font-bold text-amber-300 mb-2">Victory!</h2>
+            <h2 className="text-2xl font-bold text-amber-300 mb-2">
+              {bowlingCustom ? '10 Frames Complete!' : 'Victory!'}
+            </h2>
             <p className="text-emerald-100 mb-6">
-              You completed <strong>{activeGame.title}</strong> in{' '}
-              <span className="text-amber-300 font-bold">{gameState.moves}</span> moves ({formatTime(elapsedSeconds)}).
+              {bowlingCustom ? (
+                <>
+                  Final Bowling Score:{' '}
+                  <span className="text-amber-300 font-bold text-xl">
+                    {bowlingCustom.frames.at(9)?.cumulativeScore ?? 0}
+                  </span>
+                </>
+              ) : (
+                <>
+                  You completed <strong>{activeGame.title}</strong> in{' '}
+                  <span className="text-amber-300 font-bold">{gameState.moves}</span> moves (
+                  {formatTime(elapsedSeconds)}).
+                </>
+              )}
             </p>
             <div className="flex justify-center gap-3">
               <button
@@ -1091,7 +1232,7 @@ export function App() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6">
-              {([1, 2, 3, 4] as const).map((deckCount) => (
+              {deckTiers.map((deckCount) => (
                 <div key={deckCount}>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400 border-b border-amber-500/20 pb-1.5 mb-3">
                     {deckCount} {deckCount === 1 ? 'Deck (52 Cards)' : `Decks (${deckCount * 52} Cards)`}
@@ -1105,22 +1246,20 @@ export function App() {
                           key={entry.id}
                           disabled={!playable}
                           onClick={() => entry.game && handleNewGame(entry.game)}
-                          className={`text-left p-3.5 rounded-lg border transition flex flex-col justify-between ${
-                            playable
-                              ? isCurrent
-                                ? 'bg-amber-500/20 border-amber-400 cursor-pointer'
-                                : 'bg-emerald-900/50 hover:bg-emerald-800/70 border-amber-500/30 cursor-pointer'
-                              : 'bg-black/25 border-white/10 opacity-60 cursor-not-allowed'
-                          }`}
+                          className={`text-left p-3.5 rounded-lg border transition flex flex-col justify-between ${playable
+                            ? isCurrent
+                              ? 'bg-amber-500/20 border-amber-400 cursor-pointer'
+                              : 'bg-emerald-900/50 hover:bg-emerald-800/70 border-amber-500/30 cursor-pointer'
+                            : 'bg-black/25 border-white/10 opacity-60 cursor-not-allowed'
+                            }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="font-bold text-amber-200">{entry.title}</span>
                             <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                                playable
-                                  ? 'bg-emerald-600/60 text-emerald-100 border border-emerald-400/40'
-                                  : 'bg-white/10 text-gray-300'
-                              }`}
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${playable
+                                ? 'bg-emerald-600/60 text-emerald-100 border border-emerald-400/40'
+                                : 'bg-white/10 text-gray-300'
+                                }`}
                             >
                               {playable ? 'Playable' : 'Coming Soon'}
                             </span>
@@ -1143,3 +1282,6 @@ export function App() {
 }
 
 export default App;
+
+
+
