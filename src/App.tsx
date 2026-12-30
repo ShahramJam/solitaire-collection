@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from './audio';
 import { PlayingCard } from './components/Card';
-import { klondikeGame } from './games/klondike';
+import { accordionGame } from './games/accordion';
+import { bigSpiderGame } from './games/bigSpider';
+import { doubleCanfieldGame } from './games/doubleCanfield';
+import { fortyThievesGame } from './games/fortyThieves';
 import { freecellGame } from './games/freecell';
+import { gargantuaGame } from './games/gargantua';
+import { klondikeGame } from './games/klondike';
 import { spiderGame } from './games/spider';
-
-import type { GameDefinition, GameState, Pile } from './types';
+import type { Card, GameDefinition, GameRulesGuide, GameState, Pile } from './types';
 
 interface RosterEntry {
   id: string;
@@ -15,48 +19,171 @@ interface RosterEntry {
   game?: GameDefinition;
 }
 
+interface PointerDragState {
+  pileId: string;
+  cardIndex: number;
+  cards: Card[];
+  cardWidth: number;
+  startX: number;
+  startY: number;
+  offsetX: number;
+  offsetY: number;
+  currentX: number;
+  currentY: number;
+  hasMoved: boolean;
+}
+
+const RULES_BY_GAME_ID: Record<string, GameRulesGuide> = {
+  klondike: {
+    objective: 'Build all 4 foundation piles up by suit from Ace to King.',
+    setup: '1 Deck (52 cards). Deal 28 cards across 7 tableau columns (1 to 7 cards, top card face-up). Remaining 24 cards form the Stock.',
+    gameplay: [
+      'Stack cards on the tableau in descending order with alternating colors (e.g., black 7 on red 8).',
+      'Move any single face-up card or a whole sequence of face-up cards together.',
+      'Double-click any exposed card to send it automatically to a valid foundation pile.',
+    ],
+    emptySpaces: 'Only a King (or a stack led by a King) may be placed into an empty tableau column.',
+    stockAndRedeals: 'Click the Stock to deal 1 card to the Waste pile. Unlimited redeals are allowed.',
+  },
+  freecell: {
+    objective: 'Move all 52 cards to the 4 foundation piles, building up by suit from Ace to King.',
+    setup: '1 Deck (52 cards). All 52 cards are dealt face-up across 8 tableau columns (4 columns of 7 cards, 4 columns of 6 cards). Four empty Free Cells sit at the top-left.',
+    gameplay: [
+      'Stack cards on the tableau in descending order with alternating colors.',
+      'Use the 4 Free Cells to temporarily hold one card each while maneuvering stacks.',
+      'You can drag multi-card sequences at once if enough empty Free Cells and open columns exist to move them one by one.',
+    ],
+    emptySpaces: 'Any single card (or valid movable sequence) can be placed into an empty tableau column.',
+    stockAndRedeals: 'No Stock or Waste pile—every card is visible from the very first move.',
+  },
+  spider: {
+    objective: 'Assemble 8 complete King-to-Ace sequences in the same suit to clear the entire board.',
+    setup: '2 Decks (104 cards). Deal 54 cards across 10 columns (4 columns of 6 cards, 6 columns of 5 cards, top card face-up). Remaining 50 cards form the Stock.',
+    gameplay: [
+      'Place any card onto a card one rank higher regardless of suit (e.g., 7♥ on 8♠).',
+      'You may ONLY drag multiple cards together if they form a descending sequence in the SAME suit.',
+      'Whenever you complete a full King-to-Ace run in the same suit, it automatically clears to a foundation slot.',
+    ],
+    emptySpaces: 'Any single card or valid same-suit run may fill an empty column.',
+    stockAndRedeals: 'Click the Stock to deal 10 cards (1 to each column). Every column must contain at least 1 card before dealing. No redeals.',
+  },
+  'forty-thieves': {
+    objective: 'Build all 8 foundation piles up by suit from Ace to King.',
+    setup: '2 Decks (104 cards). Deal 40 cards face-up across 10 tableau columns (4 cards per column). Remaining 64 cards form the Stock.',
+    gameplay: [
+      'Stack cards on the tableau in descending order in the SAME suit (e.g., 8♣ on 9♣).',
+      'Strict Single-Card Rule: You may only move ONE uncovered top card at a time—never multi-card stacks.',
+      'Use empty columns strategically as temporary parking spaces to shift small runs.',
+    ],
+    emptySpaces: 'Any single uncovered card can be placed into an empty tableau column.',
+    stockAndRedeals: 'Click the Stock to deal 1 card to the Waste pile. Only the top Waste card is playable. No redeals.',
+  },
+  gargantua: {
+    objective: 'Build all 8 foundation piles up by suit from Ace to King.',
+    setup: '2 Decks (104 cards). Deal 45 cards across 9 tableau columns (1 to 9 cards, top card face-up). Remaining 59 cards form the Stock.',
+    gameplay: [
+      'Stack cards on the tableau in descending order with alternating colors.',
+      'Move any single face-up card or full descending alternating-color sequence together.',
+      'Double-click exposed cards to auto-move them to matching foundations.',
+    ],
+    emptySpaces: 'Only a King (or a stack led by a King) may be placed into an empty tableau column.',
+    stockAndRedeals: 'Click the Stock to deal 1 card at a time to the Waste pile.',
+  },
+  'big-spider': {
+    objective: 'Assemble 16 complete King-to-Ace sequences in the same suit across 4 decks.',
+    setup: '4 Decks (208 cards). Deal 96 cards across 16 tableau columns (6 cards per column, top card face-up). Remaining 112 cards form the Stock.',
+    gameplay: [
+      'Place any card onto any card one rank higher regardless of suit.',
+      'Only descending sequences of the SAME suit can be dragged together as a group.',
+      'Completed King-to-Ace runs of the same suit clear automatically to the 16 top foundation slots.',
+    ],
+    emptySpaces: 'Any single card or valid same-suit sequence may fill an empty column.',
+    stockAndRedeals: 'Click the Stock to deal 16 cards (1 per column). All 16 columns must be non-empty before dealing. No redeals.',
+  },
+};
+
 const ROSTER: RosterEntry[] = [
   // 1 Deck
   { id: 'klondike', title: 'Klondike', decks: 1, description: klondikeGame.description, game: klondikeGame },
   { id: 'freecell', title: 'FreeCell', decks: 1, description: freecellGame.description, game: freecellGame },
-
   { id: 'bowling', title: 'Bowling Solitaire', decks: 1, description: 'Deal 10 cards into a triangle of pins and knock them down with math rules.' },
-  { id: 'accordion', title: 'Accordion', decks: 1, description: 'Lay cards in a row and stack onto matching ranks or suits to your left.' },
+  { id: 'accordion', title: 'Accordion', decks: 1, description: accordionGame.description, game: accordionGame },
   // 2 Decks
   { id: 'spider', title: 'Spider Solitaire', decks: 2, description: spiderGame.description, game: spiderGame },
-
-  { id: 'forty-thieves', title: 'Forty Thieves', decks: 2, description: 'Build 8 foundation piles by suit from Ace to King, moving 1 card at a time.' },
-  { id: 'double-canfield', title: 'Canfield (Double)', decks: 2, description: 'Fast-paced variant with a 13-card reserve and random starting foundation rank.' },
-  { id: 'gargantua', title: 'Gargantua', decks: 2, description: 'Double-deck Klondike with 9 tableau columns and 8 foundation piles.' },
+  { id: 'forty-thieves', title: 'Forty Thieves', decks: 2, description: fortyThievesGame.description, game: fortyThievesGame },
+  { id: 'double-canfield', title: 'Canfield (Double)', decks: 2, description: doubleCanfieldGame.description, game: doubleCanfieldGame },
+  { id: 'gargantua', title: 'Gargantua', decks: 2, description: gargantuaGame.description, game: gargantuaGame },
   // 3 Decks
   { id: 'triple-klondike', title: 'Triple Klondike', decks: 3, description: 'Classic Klondike scaled up to 12 foundation piles and 13 columns.' },
   { id: 'triple-yukon', title: 'Triple Yukon', decks: 3, description: 'Deal all 156 cards onto the board and move any face-up group.' },
   { id: 'triple-freecell', title: 'Triple FreeCell', decks: 3, description: 'Massive FreeCell with 12 foundation piles and 10 free spaces.' },
   // 4 Decks
   { id: 'quad-klondike', title: 'Quadruple Klondike', decks: 4, description: 'Marathon Solitaire with 16 foundation piles and 16 columns.' },
-  { id: 'big-spider', title: 'Big Spider', decks: 4, description: 'Four-deck Spider requiring 16 full King-to-Ace suit sequences.' },
+  { id: 'big-spider', title: 'Big Spider', decks: 4, description: bigSpiderGame.description, game: bigSpiderGame },
   { id: 'four-deck-forty-thieves', title: 'Four-Deck Forty Thieves', decks: 4, description: 'Massive Forty Thieves with 16 foundations and 16 columns.' },
 ];
+
+function checkHasAnyMoves(game: GameDefinition, state: GameState): boolean {
+  if (state.won) return true;
+
+  const stock = state.piles.find((p) => p.type === 'stock');
+  if (stock) {
+    if (stock.cards.length > 0) {
+      const res = game.onCardClick(state, stock.id, stock.cards.length - 1, false);
+      if (res.moved) return true;
+    } else if (game.onEmptyPileClick) {
+      const res = game.onEmptyPileClick(state, stock.id);
+      if (res.moved) return true;
+    }
+  }
+
+  for (const sourcePile of state.piles) {
+    for (let cardIndex = 0; cardIndex < sourcePile.cards.length; cardIndex++) {
+      if (!game.canDrag(state, sourcePile.id, cardIndex)) continue;
+
+      for (const targetPile of state.piles) {
+        if (sourcePile.id === targetPile.id) continue;
+        if (sourcePile.type === 'foundation' && targetPile.type === 'foundation') continue;
+
+        if (game.canDrop(state, sourcePile.id, cardIndex, targetPile.id)) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
 
 export function App() {
   const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
   const [gameState, setGameState] = useState<GameState>(() => klondikeGame.setup());
   const [history, setHistory] = useState<GameState[]>([]);
   const [selected, setSelected] = useState<{ pileId: string; cardIndex: number } | null>(null);
-  const [dragOrigin, setDragOrigin] = useState<{ pileId: string; cardIndex: number } | null>(null);
-  const [dragOverPileId, setDragOverPileId] = useState<string | null>(null);
+  const [pointerDrag, setPointerDrag] = useState<PointerDragState | null>(null);
+  const [hoverPileId, setHoverPileId] = useState<string | null>(null);
   const [lobbyOpen, setLobbyOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [dismissedStuckAtMove, setDismissedStuckAtMove] = useState<number | null>(null);
+
+  const pileRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const lastClickRef = useRef<{ time: number; pileId: string; cardIndex: number } | null>(null);
+
+  const isOutOfMoves = useMemo(() => {
+    if (gameState.won) return false;
+    return !checkHasAnyMoves(activeGame, gameState);
+  }, [activeGame, gameState]);
 
   useEffect(() => {
-    if (gameState.won) return;
+    if (gameState.won || isOutOfMoves || rulesOpen || lobbyOpen) return;
     const timer = window.setInterval(() => {
       setElapsedSeconds((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [gameState.won, activeGame]);
+  }, [gameState.won, isOutOfMoves, rulesOpen, lobbyOpen, activeGame]);
 
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -74,6 +201,7 @@ export function App() {
       won: nextWon,
     });
     setSelected(null);
+    setDismissedStuckAtMove(null);
     soundEngine.playCardSnap();
   };
 
@@ -82,10 +210,12 @@ export function App() {
     setGameState(game.setup());
     setHistory([]);
     setSelected(null);
-    setDragOrigin(null);
-    setDragOverPileId(null);
+    setPointerDrag(null);
+    setHoverPileId(null);
     setElapsedSeconds(0);
+    setDismissedStuckAtMove(null);
     setLobbyOpen(false);
+    setRulesOpen(false);
     soundEngine.playCardSlide();
   };
 
@@ -95,10 +225,12 @@ export function App() {
     setHistory((prev) => prev.slice(0, -1));
     setGameState(previous);
     setSelected(null);
+    setPointerDrag(null);
+    setDismissedStuckAtMove(null);
     soundEngine.playCardSlide();
   };
 
-  const handleCardClick = (pile: Pile, cardIndex: number, isDouble = false) => {
+  const handleCardClickAction = (pile: Pile, cardIndex: number, isDouble: boolean) => {
     if (pile.type === 'stock') {
       const res = activeGame.onCardClick(gameState, pile.id, cardIndex, false);
       if (res.moved) applyNewState(res.piles);
@@ -149,32 +281,178 @@ export function App() {
     }
   };
 
-  const handleDropOnPile = (e: React.DragEvent, targetPileId: string) => {
-    e.preventDefault();
-    setDragOverPileId(null);
-    if (!dragOrigin) return;
-    const res = activeGame.onDrop(
-      gameState,
-      dragOrigin.pileId,
-      dragOrigin.cardIndex,
-      targetPileId
-    );
-    setDragOrigin(null);
-    if (res.moved) {
-      applyNewState(res.piles);
+  const findPileAtPoint = (x: number, y: number, excludePileId?: string): string | null => {
+    let bestPileId: string | null = null;
+    let bestDistance = Infinity;
+
+    for (const [pileId, el] of Object.entries(pileRefs.current)) {
+      if (!el || pileId === excludePileId) continue;
+      const rect = el.getBoundingClientRect();
+      const padX = 12;
+      const padY = 18;
+
+      let effectiveBottom = rect.bottom;
+      if (activeGame.layoutMode === 'columns') {
+        const lastCardEl = el.lastElementChild as HTMLElement | null;
+        if (lastCardEl) {
+          const lastCardRect = lastCardEl.getBoundingClientRect();
+          if (lastCardRect.bottom > effectiveBottom) {
+            effectiveBottom = lastCardRect.bottom;
+          }
+        }
+      }
+
+      if (
+        x >= rect.left - padX &&
+        x <= rect.right + padX &&
+        y >= rect.top - padY &&
+        y <= effectiveBottom + padY
+      ) {
+        const centerX = rect.left + rect.width / 2;
+        const centerY = Math.min(effectiveBottom, Math.max(rect.top, y));
+        const dist = Math.hypot(x - centerX, y - centerY);
+        if (dist < bestDistance) {
+          bestDistance = dist;
+          bestPileId = pileId;
+        }
+      }
     }
+    return bestPileId;
   };
 
-  const handleDragEnd = () => {
-    setDragOrigin(null);
-    setDragOverPileId(null);
+  const handleCardPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    pile: Pile,
+    cardIndex: number
+  ) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
+
+    if (pile.type === 'stock') {
+      handleCardClickAction(pile, cardIndex, false);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const draggable = activeGame.canDrag(gameState, pile.id, cardIndex);
+
+    if (!draggable) {
+      handleCardClickAction(pile, cardIndex, false);
+      return;
+    }
+
+    const firstReferenceId =
+      activeGame.layoutMode === 'wrapping-row'
+        ? gameState.piles.find((p) => p.type === 'row')?.id
+        : gameState.piles.find((p) => p.type === 'tableau')?.id;
+
+    const referenceWidth = firstReferenceId
+      ? pileRefs.current[firstReferenceId]?.getBoundingClientRect().width
+      : undefined;
+    const targetDragWidth = referenceWidth || rect.width;
+
+    const relX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    const relY = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.2;
+    const targetDragHeight = targetDragWidth * 1.4;
+
+    setPointerDrag({
+      pileId: pile.id,
+      cardIndex,
+      cards: activeGame.layoutMode === 'wrapping-row'
+        ? [pile.cards[pile.cards.length - 1]]
+        : pile.cards.slice(cardIndex),
+      cardWidth: targetDragWidth,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: relX * targetDragWidth,
+      offsetY: relY * targetDragHeight,
+      currentX: e.clientX,
+      currentY: e.clientY,
+      hasMoved: false,
+    });
   };
 
-  const topPiles = useMemo(
+  useEffect(() => {
+    if (!pointerDrag) return;
+
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      const dx = e.clientX - pointerDrag.startX;
+      const dy = e.clientY - pointerDrag.startY;
+      const moved = pointerDrag.hasMoved || Math.hypot(dx, dy) > 6;
+
+      if (moved && !pointerDrag.hasMoved) {
+        soundEngine.playCardSlide();
+      }
+
+      setPointerDrag((prev) =>
+        prev
+          ? {
+              ...prev,
+              currentX: e.clientX,
+              currentY: e.clientY,
+              hasMoved: moved,
+            }
+          : null
+      );
+
+      if (moved) {
+        const targetId = findPileAtPoint(e.clientX, e.clientY, pointerDrag.pileId);
+        setHoverPileId(targetId);
+      }
+    };
+
+    const handleWindowPointerUp = (e: PointerEvent) => {
+      const drag = pointerDrag;
+      setPointerDrag(null);
+      setHoverPileId(null);
+
+      if (!drag.hasMoved) {
+        const now = Date.now();
+        const last = lastClickRef.current;
+        const isDouble =
+          Boolean(last) &&
+          last!.pileId === drag.pileId &&
+          last!.cardIndex === drag.cardIndex &&
+          now - last!.time < 340;
+
+        lastClickRef.current = isDouble
+          ? null
+          : { time: now, pileId: drag.pileId, cardIndex: drag.cardIndex };
+
+        const pile = gameState.piles.find((p) => p.id === drag.pileId);
+        if (pile) {
+          handleCardClickAction(pile, drag.cardIndex, isDouble);
+        }
+        return;
+      }
+
+      const targetId = findPileAtPoint(e.clientX, e.clientY, drag.pileId);
+      if (targetId) {
+        const res = activeGame.onDrop(gameState, drag.pileId, drag.cardIndex, targetId);
+        if (res.moved) {
+          applyNewState(res.piles);
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowPointerMove);
+    window.addEventListener('pointerup', handleWindowPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerup', handleWindowPointerUp);
+    };
+  });
+
+  const leftTopPiles = useMemo(
     () =>
       gameState.piles.filter((p) =>
-        ['stock', 'waste', 'freecell', 'reserve', 'foundation'].includes(p.type)
+        ['stock', 'waste', 'freecell', 'reserve'].includes(p.type)
       ),
+    [gameState.piles]
+  );
+
+  const foundationPiles = useMemo(
+    () => gameState.piles.filter((p) => p.type === 'foundation'),
     [gameState.piles]
   );
 
@@ -183,22 +461,74 @@ export function App() {
     [gameState.piles]
   );
 
+  const rowPiles = useMemo(
+    () => gameState.piles.filter((p) => p.type === 'row'),
+    [gameState.piles]
+  );
+
   const colCount = Math.max(activeGame.maxColumns, tableauPiles.length, 7);
+  const totalTopSlots = leftTopPiles.length + foundationPiles.length;
+  const shouldCompactTopRow = totalTopSlots > 13;
+  const topSlotDivisor = totalTopSlots + 1;
+
   const cardWidthStyle: React.CSSProperties = {
     width: `clamp(48px, calc((94vw - ${(colCount - 1) * 10}px) / ${colCount}), 126px)`,
   };
 
+  const rowCardWidthStyle: React.CSSProperties = {
+    width: `clamp(52px, calc((92vw - 12 * 8px) / 13), 102px)`,
+  };
+
+  const topCardWidthStyle: React.CSSProperties = shouldCompactTopRow
+    ? {
+        width: `clamp(38px, calc((92vw - ${(topSlotDivisor - 1) * 6}px) / ${topSlotDivisor}), 96px)`,
+      }
+    : cardWidthStyle;
+
+  const getCardTopOffsetPx = (pile: Pile, idx: number, isFaceUp: boolean): number => {
+    if (idx === 0) return 0;
+    const isWideBoard = colCount >= 12;
+    const totalCards = pile.cards.length;
+
+    if (!isFaceUp) {
+      return isWideBoard ? 9 : 12;
+    }
+
+    const baseHeaderPx = isWideBoard ? 36 : 42;
+    if (totalCards > 13) {
+      return Math.max(isWideBoard ? 30 : 34, baseHeaderPx - Math.floor((totalCards - 13) * 0.6));
+    }
+    return baseHeaderPx;
+  };
+
+  const isDraggingActive = Boolean(pointerDrag?.hasMoved);
+  const showOutOfMovesModal = isOutOfMoves && dismissedStuckAtMove !== gameState.moves;
+  const activeRules = activeGame.rules || RULES_BY_GAME_ID[activeGame.id];
+
+  // Active source card for Accordion helper highlights (shows valid 1-left and 3-left targets)
+  const activeSourceForHints = isDraggingActive
+    ? { pileId: pointerDrag!.pileId, cardIndex: pointerDrag!.cardIndex }
+    : selected;
+
   return (
-    <div className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden">
+    <div className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-none">
       {/* Top Luxury Command Bar */}
       <header className="w-full bg-emerald-950/85 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg z-20">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             onClick={() => setLobbyOpen(true)}
             className="px-3.5 py-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold text-sm flex items-center gap-2 transition cursor-pointer"
           >
             <span>♠</span>
             <span>Games ({ROSTER.length})</span>
+          </button>
+          <button
+            onClick={() => setRulesOpen(true)}
+            title="View Rules for Current Game"
+            className="px-3 py-1.5 rounded-md bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/40 text-amber-200 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <span>?</span>
+            <span>Rules</span>
           </button>
           <div>
             <h1 className="text-base sm:text-lg font-bold text-amber-300 tracking-wide leading-tight">
@@ -216,11 +546,26 @@ export function App() {
             <span className="text-emerald-300/80 mr-1">Moves:</span>
             <span className="font-bold text-amber-200">{gameState.moves}</span>
           </div>
+          {activeGame.layoutMode === 'wrapping-row' && (
+            <>
+              <div className="h-3.5 w-px bg-amber-500/30" />
+              <div>
+                <span className="text-emerald-300/80 mr-1">Piles Left:</span>
+                <span className="font-bold text-amber-200">{rowPiles.length}</span>
+              </div>
+            </>
+          )}
           <div className="h-3.5 w-px bg-amber-500/30" />
           <div>
             <span className="text-emerald-300/80 mr-1">Time:</span>
             <span className="font-bold text-amber-200 font-mono">{formatTime(elapsedSeconds)}</span>
           </div>
+          {isOutOfMoves && (
+            <>
+              <div className="h-3.5 w-px bg-amber-500/30" />
+              <span className="text-rose-300 font-semibold text-xs">No Moves Left</span>
+            </>
+          )}
         </div>
 
         {/* Right Controls */}
@@ -264,183 +609,441 @@ export function App() {
       </header>
 
       {/* Main Card Table Area */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-5 flex flex-col gap-6">
-        {/* Top Zone: Stock, Waste, Foundations */}
-        <section className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            {topPiles
-              .filter((p) => ['stock', 'waste', 'freecell', 'reserve'].includes(p.type))
-              .map((pile) => {
+      <main className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5">
+        {activeGame.layoutMode === 'wrapping-row' ? (
+          /* Wrapping Horizontal Row Mode (Accordion) */
+          <section className="flex flex-col gap-3 flex-1">
+            <div className="text-center text-xs text-emerald-200/85">
+              Drag or click any card onto a matching <strong>Suit</strong> or <strong>Rank</strong>{' '}
+              <strong>1 space</strong> or <strong>3 spaces</strong> to its left (or double-click to auto-jump).
+            </div>
+
+            <div className="flex flex-wrap items-start justify-center gap-2 sm:gap-2.5 pt-1">
+              {rowPiles.map((pile) => {
                 const topIdx = pile.cards.length - 1;
                 const topCard = pile.cards[topIdx];
-                const isValidDrop =
-                  dragOverPileId === pile.id &&
-                  dragOrigin &&
-                  activeGame.canDrop(gameState, dragOrigin.pileId, dragOrigin.cardIndex, pile.id);
+                if (!topCard) return null;
+
+                const isBeingDragged =
+                  isDraggingActive && pointerDrag?.pileId === pile.id;
+                const revealedCard =
+                  isBeingDragged && topIdx > 0 ? pile.cards[topIdx - 1] : null;
+
+                const isValidHintTarget =
+                  Boolean(activeSourceForHints) &&
+                  activeSourceForHints!.pileId !== pile.id &&
+                  activeGame.canDrop(
+                    gameState,
+                    activeSourceForHints!.pileId,
+                    activeSourceForHints!.cardIndex,
+                    pile.id
+                  );
+
+                const isHoveredDrop =
+                  isDraggingActive && hoverPileId === pile.id && isValidHintTarget;
+
                 return (
                   <div
                     key={pile.id}
-                    style={cardWidthStyle}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (dragOrigin && dragOverPileId !== pile.id) {
-                        setDragOverPileId(pile.id);
-                      }
+                    ref={(el) => {
+                      pileRefs.current[pile.id] = el;
                     }}
-                    onDrop={(e) => handleDropOnPile(e, pile.id)}
-                    onClick={() => !topCard && handleEmptySlotClick(pile)}
-                    className={`aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/30 bg-black/20 flex items-center justify-center relative transition-all ${
-                      isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/15' : ''
+                    style={rowCardWidthStyle}
+                    className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${
+                      isHoveredDrop
+                        ? 'ring-3 ring-amber-300 scale-105 z-20'
+                        : isValidHintTarget
+                        ? 'ring-2 ring-amber-400/85 shadow-[0_0_15px_rgba(251,191,36,0.45)]'
+                        : ''
                     }`}
                   >
-                    {topCard ? (
-                      <div
-                        onDragEnd={handleDragEnd}
-                        className={`w-full transition-opacity duration-100 ${
-                          dragOrigin?.pileId === pile.id && dragOrigin.cardIndex === topIdx
-                            ? 'opacity-30'
-                            : 'opacity-100'
-                        }`}
-                      >
-                        <PlayingCard
-                          card={topCard}
-                          selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
-                          draggable={activeGame.canDrag(gameState, pile.id, topIdx)}
-                          onDragStart={() => setDragOrigin({ pileId: pile.id, cardIndex: topIdx })}
-                          onClick={() => handleCardClick(pile, topIdx, false)}
-                          onDoubleClick={() => handleCardClick(pile, topIdx, true)}
-                        />
+                    {revealedCard && (
+                      <div className="w-full absolute inset-0 pointer-events-none">
+                        <PlayingCard card={revealedCard} draggable={false} />
                       </div>
-                    ) : (
-                      <span className="text-[11px] uppercase tracking-wider text-amber-300/45 text-center px-1">
-                        {pile.type === 'stock' ? '↻ Redeal' : pile.label || pile.type}
-                      </span>
+                    )}
+
+                    <div
+                      onPointerDown={(e) => handleCardPointerDown(e, pile, topIdx)}
+                      className={`w-full relative z-10 ${
+                        isBeingDragged ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <PlayingCard
+                        card={topCard}
+                        selected={selected?.pileId === pile.id}
+                        draggable={false}
+                      />
+                    </div>
+
+                    {/* Pile Stack Count Badge */}
+                    {pile.cards.length > 1 && !isBeingDragged && (
+                      <div className="absolute -bottom-1.5 -right-1.5 z-20 bg-emerald-950 border border-amber-400 text-amber-200 text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow">
+                        {pile.cards.length}
+                      </div>
                     )}
                   </div>
                 );
               })}
-          </div>
+            </div>
+          </section>
+        ) : (
+          /* Standard Column-Based Games */
+          <>
+            {/* Top Zone: Single Horizontal Row for Stock, Waste, FreeCells, Reserve & All Foundations */}
+            <section className="flex flex-nowrap items-center justify-between gap-2 w-full">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {leftTopPiles.map((pile) => {
+                  const topIdx = pile.cards.length - 1;
+                  const topCard = pile.cards[topIdx];
+                  const isValidDrop =
+                    isDraggingActive &&
+                    hoverPileId === pile.id &&
+                    pointerDrag &&
+                    activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
+                  const isBeingDragged =
+                    isDraggingActive &&
+                    pointerDrag?.pileId === pile.id &&
+                    pointerDrag.cardIndex === topIdx;
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {topPiles
-              .filter((p) => p.type === 'foundation')
-              .map((pile) => {
-                const topIdx = pile.cards.length - 1;
-                const topCard = pile.cards[topIdx];
+                  const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards[topIdx - 1] : null;
+                  const canRedealStock = pile.type === 'stock' && Boolean(activeGame.onEmptyPileClick);
+
+                  return (
+                    <div
+                      key={pile.id}
+                      ref={(el) => {
+                        pileRefs.current[pile.id] = el;
+                      }}
+                      style={topCardWidthStyle}
+                      onClick={() => !topCard && handleEmptySlotClick(pile)}
+                      className={`aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/30 bg-black/20 flex items-center justify-center relative transition-all ${
+                        isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-[1.03]' : ''
+                      } ${!topCard && canRedealStock ? 'cursor-pointer hover:border-amber-400/60' : ''}`}
+                    >
+                      {revealedCard && (
+                        <div className="w-full absolute inset-0 pointer-events-none">
+                          <PlayingCard card={revealedCard} draggable={false} />
+                        </div>
+                      )}
+
+                      {topCard ? (
+                        <div
+                          onPointerDown={(e) => handleCardPointerDown(e, pile, topIdx)}
+                          className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
+                        >
+                          <PlayingCard
+                            card={topCard}
+                            selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
+                            draggable={false}
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-[10px] uppercase tracking-wider text-amber-300/45 text-center px-1 leading-tight">
+                          {pile.type === 'stock'
+                            ? canRedealStock
+                              ? '↻ Redeal'
+                              : 'No Redeal'
+                            : pile.label || pile.type}
+                        </span>
+                      )}
+
+                      {pile.type === 'reserve' && pile.cards.length > 0 && !isBeingDragged && (
+                        <div className="absolute -bottom-1.5 -right-1.5 z-20 bg-emerald-950 border border-amber-400 text-amber-200 text-[10px] font-bold px-1.5 rounded-full shadow">
+                          {pile.cards.length}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5">
+                {foundationPiles.map((pile) => {
+                  const topIdx = pile.cards.length - 1;
+                  const topCard = pile.cards[topIdx];
+                  const isValidDrop =
+                    isDraggingActive &&
+                    hoverPileId === pile.id &&
+                    pointerDrag &&
+                    activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
+                  const isBeingDragged =
+                    isDraggingActive &&
+                    pointerDrag?.pileId === pile.id &&
+                    pointerDrag.cardIndex === topIdx;
+
+                  const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards[topIdx - 1] : null;
+
+                  return (
+                    <div
+                      key={pile.id}
+                      ref={(el) => {
+                        pileRefs.current[pile.id] = el;
+                      }}
+                      style={topCardWidthStyle}
+                      onClick={() => handleEmptySlotClick(pile)}
+                      className={`aspect-[2.5/3.5] rounded-lg border border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${
+                        isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/20 scale-[1.03]' : ''
+                      }`}
+                    >
+                      {revealedCard && (
+                        <div className="w-full absolute inset-0 pointer-events-none">
+                          <PlayingCard card={revealedCard} draggable={false} />
+                        </div>
+                      )}
+
+                      {topCard ? (
+                        <div
+                          onPointerDown={(e) => handleCardPointerDown(e, pile, topIdx)}
+                          className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
+                        >
+                          <PlayingCard
+                            card={topCard}
+                            selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
+                            draggable={false}
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs sm:text-base font-bold text-amber-400/30">
+                          {pile.label || 'A'}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Tableau Columns Zone */}
+            <section className="flex items-start justify-center gap-2 sm:gap-2.5 flex-1">
+              {tableauPiles.map((pile) => {
                 const isValidDrop =
-                  dragOverPileId === pile.id &&
-                  dragOrigin &&
-                  activeGame.canDrop(gameState, dragOrigin.pileId, dragOrigin.cardIndex, pile.id);
+                  isDraggingActive &&
+                  hoverPileId === pile.id &&
+                  pointerDrag &&
+                  activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
+
+                let totalStackOffset = 0;
+                pile.cards.forEach((card, idx) => {
+                  if (idx > 0) {
+                    totalStackOffset += getCardTopOffsetPx(pile, idx, card.faceUp);
+                  }
+                });
+
                 return (
                   <div
                     key={pile.id}
-                    style={cardWidthStyle}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (dragOrigin && dragOverPileId !== pile.id) {
-                        setDragOverPileId(pile.id);
-                      }
+                    ref={(el) => {
+                      pileRefs.current[pile.id] = el;
                     }}
-                    onDrop={(e) => handleDropOnPile(e, pile.id)}
-                    onClick={() => handleEmptySlotClick(pile)}
-                    className={`aspect-[2.5/3.5] rounded-lg border-2 border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${
-                      isValidDrop ? 'ring-2 ring-amber-400 bg-amber-400/15' : ''
+                    style={{
+                      ...cardWidthStyle,
+                      paddingBottom: pile.cards.length > 1 ? `${totalStackOffset}px` : undefined,
+                    }}
+                    onClick={() => pile.cards.length === 0 && handleEmptySlotClick(pile)}
+                    className={`min-h-[340px] rounded-lg relative flex flex-col transition-all ${
+                      isValidDrop ? 'ring-2 ring-amber-400/90 bg-amber-400/10' : ''
                     }`}
                   >
-                    {topCard ? (
-                      <div
-                        onDragEnd={handleDragEnd}
-                        className={`w-full transition-opacity duration-100 ${
-                          dragOrigin?.pileId === pile.id && dragOrigin.cardIndex === topIdx
-                            ? 'opacity-30'
-                            : 'opacity-100'
-                        }`}
-                      >
-                        <PlayingCard
-                          card={topCard}
-                          selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
-                          draggable={activeGame.canDrag(gameState, pile.id, topIdx)}
-                          onDragStart={() => setDragOrigin({ pileId: pile.id, cardIndex: topIdx })}
-                          onClick={() => handleCardClick(pile, topIdx, false)}
-                        />
+                    {pile.cards.length === 0 ? (
+                      <div className="w-full aspect-[2.5/3.5] rounded-lg border border-dashed border-amber-400/20 flex items-center justify-center text-amber-300/20 text-sm font-bold">
+                        K
                       </div>
                     ) : (
-                      <span className="text-lg font-bold text-amber-400/30">A</span>
+                      (() => {
+                        let cumulativeTop = 0;
+                        return pile.cards.map((card, idx) => {
+                          if (idx > 0) {
+                            cumulativeTop += getCardTopOffsetPx(pile, idx, card.faceUp);
+                          }
+                          const isSelected =
+                            selected?.pileId === pile.id && idx >= selected.cardIndex;
+                          const isBeingDragged =
+                            isDraggingActive &&
+                            pointerDrag?.pileId === pile.id &&
+                            idx >= pointerDrag.cardIndex;
+
+                          return (
+                            <div
+                              key={card.id}
+                              onPointerDown={(e) => handleCardPointerDown(e, pile, idx)}
+                              className={`w-full ${
+                                idx === 0 ? 'relative' : 'absolute left-0 right-0'
+                              } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                              style={{
+                                top: idx === 0 ? undefined : `${cumulativeTop}px`,
+                                zIndex: idx + 1,
+                              }}
+                            >
+                              <PlayingCard
+                                card={card}
+                                selected={isSelected}
+                                draggable={false}
+                              />
+                            </div>
+                          );
+                        });
+                      })()
                     )}
                   </div>
                 );
               })}
-          </div>
-        </section>
+            </section>
+          </>
+        )}
+      </main>
 
-        {/* Tableau Columns Zone */}
-        <section className="flex items-start justify-center gap-2.5 flex-1">
-          {tableauPiles.map((pile) => {
-            const isValidDrop =
-              dragOverPileId === pile.id &&
-              dragOrigin &&
-              activeGame.canDrop(gameState, dragOrigin.pileId, dragOrigin.cardIndex, pile.id);
+      {/* Smooth Floating Drag Overlay */}
+      {isDraggingActive && pointerDrag && (
+        <div
+          style={{
+            position: 'fixed',
+            left: pointerDrag.currentX - pointerDrag.offsetX,
+            top: pointerDrag.currentY - pointerDrag.offsetY,
+            width: pointerDrag.cardWidth,
+            zIndex: 9999,
+            pointerEvents: 'none',
+          }}
+          className="drop-shadow-[0_18px_24px_rgba(0,0,0,0.55)]"
+        >
+          {pointerDrag.cards.map((card, idx) => {
+            const stepPx = colCount >= 12 ? 36 : 42;
             return (
               <div
-                key={pile.id}
-                style={cardWidthStyle}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOrigin && dragOverPileId !== pile.id) {
-                    setDragOverPileId(pile.id);
-                  }
+                key={card.id}
+                className={idx === 0 ? 'relative w-full' : 'absolute left-0 right-0 w-full'}
+                style={{
+                  top: idx === 0 ? undefined : `${idx * stepPx}px`,
+                  zIndex: idx + 1,
                 }}
-                onDrop={(e) => handleDropOnPile(e, pile.id)}
-                onClick={() => pile.cards.length === 0 && handleEmptySlotClick(pile)}
-                className={`min-h-[260px] rounded-lg relative flex flex-col transition-all ${
-                  isValidDrop ? 'ring-2 ring-amber-400/80 bg-amber-400/10' : ''
-                }`}
               >
-                {pile.cards.length === 0 ? (
-                  <div className="w-full aspect-[2.5/3.5] rounded-lg border border-dashed border-amber-400/20 flex items-center justify-center text-amber-300/20 text-sm font-bold">
-                    K
-                  </div>
-                ) : (
-                  pile.cards.map((card, idx) => {
-                    const isSelected =
-                      selected?.pileId === pile.id && idx >= selected.cardIndex;
-                    const isBeingDragged =
-                      dragOrigin?.pileId === pile.id && idx >= dragOrigin.cardIndex;
-                    return (
-                      <div
-                        key={card.id}
-                        onDragEnd={handleDragEnd}
-                        className={`transition-opacity duration-100 ${
-                          isBeingDragged ? 'opacity-30' : 'opacity-100'
-                        }`}
-                        style={{
-                          marginTop: idx === 0 ? 0 : card.faceUp ? '-112%' : '-124%',
-                          zIndex: idx + 1,
-                        }}
-                      >
-                        <PlayingCard
-                          card={card}
-                          selected={isSelected}
-                          draggable={activeGame.canDrag(gameState, pile.id, idx)}
-                          onDragStart={() => setDragOrigin({ pileId: pile.id, cardIndex: idx })}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCardClick(pile, idx, false);
-                          }}
-                          onDoubleClick={(e) => {
-                            e.stopPropagation();
-                            handleCardClick(pile, idx, true);
-                          }}
-                        />
-                      </div>
-                    );
-                  })
-                )}
+                <PlayingCard card={card} draggable={false} />
               </div>
             );
           })}
-        </section>
-      </main>
+        </div>
+      )}
+
+      {/* Game Rules Modal */}
+      {rulesOpen && (
+        <div
+          onClick={() => setRulesOpen(false)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-emerald-950 border-2 border-amber-400/70 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-amber-500/30 flex items-center justify-between bg-black/30">
+              <div>
+                <div className="text-xs uppercase tracking-wider text-amber-400 font-semibold">
+                  How to Play • {activeGame.decks} {activeGame.decks === 1 ? 'Deck' : 'Decks'}
+                </div>
+                <h2 className="text-xl font-bold text-amber-200">{activeGame.title} Rules</h2>
+              </div>
+              <button
+                onClick={() => setRulesOpen(false)}
+                className="px-3 py-1 rounded bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-sm cursor-pointer"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5 text-sm text-emerald-100/95 leading-relaxed">
+              {activeRules ? (
+                <>
+                  <div className="bg-black/25 border border-amber-500/25 rounded-lg p-3.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">
+                      Objective
+                    </h3>
+                    <p className="text-amber-50 font-medium">{activeRules.objective}</p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">
+                      Deal &amp; Setup
+                    </h3>
+                    <p>{activeRules.setup}</p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">
+                      Card Movement &amp; Building
+                    </h3>
+                    <ul className="list-disc pl-5 space-y-1.5">
+                      {activeRules.gameplay.map((rule, i) => (
+                        <li key={i}>{rule}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="bg-emerald-900/40 border border-amber-500/20 rounded-lg p-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+                        Empty Spaces
+                      </h4>
+                      <p className="text-xs">{activeRules.emptySpaces}</p>
+                    </div>
+                    <div className="bg-emerald-900/40 border border-amber-500/20 rounded-lg p-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+                        Stock &amp; Redeals
+                      </h4>
+                      <p className="text-xs">{activeRules.stockAndRedeals}</p>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p>{activeGame.description}</p>
+              )}
+            </div>
+
+            <div className="px-6 py-3 border-t border-amber-500/25 bg-black/20 flex justify-end">
+              <button
+                onClick={() => setRulesOpen(false)}
+                className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-sm cursor-pointer"
+              >
+                Back to Table
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Out of Moves / Deadlock Overlay */}
+      {showOutOfMovesModal && (
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center z-40 p-4">
+          <div className="bg-emerald-950 border-2 border-amber-500/70 rounded-xl p-7 max-w-md w-full text-center shadow-2xl">
+            <div className="text-3xl mb-2">♠</div>
+            <h2 className="text-2xl font-bold text-amber-300 mb-2">No More Moves Left</h2>
+            <p className="text-emerald-100/90 text-sm mb-6 leading-relaxed">
+              There are no legal moves remaining on the board. You can step back with{' '}
+              <strong>Undo</strong> to try a different path, or start a fresh deal.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {history.length > 0 && (
+                <button
+                  onClick={handleUndo}
+                  className="px-4 py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-100 font-semibold border border-amber-400/40 cursor-pointer"
+                >
+                  ↩ Undo Last Move
+                </button>
+              )}
+              <button
+                onClick={() => handleNewGame(activeGame)}
+                className="px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold cursor-pointer"
+              >
+                New Deal
+              </button>
+              <button
+                onClick={() => setDismissedStuckAtMove(gameState.moves)}
+                className="px-3.5 py-2.5 rounded-lg bg-black/30 hover:bg-black/45 text-emerald-200/80 text-xs cursor-pointer"
+              >
+                Inspect Board
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Victory Overlay */}
       {gameState.won && (

@@ -27,7 +27,7 @@ export interface Pile {
   type: PileType;
   cards: Card[];
   label?: string;
-  row?: number; // Used for pyramid / wrapping layouts
+  row?: number;
   col?: number;
 }
 
@@ -46,11 +46,20 @@ export interface GameState {
 
 export type LayoutMode = 'columns' | 'wrapping-row' | 'pyramid';
 
+export interface GameRulesGuide {
+  objective: string;
+  setup: string;
+  gameplay: string[];
+  emptySpaces: string;
+  stockAndRedeals: string;
+}
+
 export interface GameDefinition {
   id: string;
   title: string;
   decks: 1 | 2 | 3 | 4;
   description: string;
+  rules?: GameRulesGuide;
   layoutMode: LayoutMode;
   maxColumns: number;
   setup: () => GameState;
