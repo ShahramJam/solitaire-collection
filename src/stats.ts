@@ -1,4 +1,5 @@
 import { clearDailyChallengeProgress, loadDailyChallengeProgress } from './dailyChallenge';
+import { clearGameHistory } from './gameHistory';
 export interface GameStats {
   wins: number;
   bestTimeSeconds: number | null;
@@ -146,6 +147,7 @@ export function getCollectionSummary(stats: StatsMap) {
 
 export function clearAllStats(): StatsMap {
   clearDailyChallengeProgress();
+  clearGameHistory();
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
