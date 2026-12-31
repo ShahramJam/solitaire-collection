@@ -171,14 +171,16 @@ export function App() {
         onToggleMute={() => setMuted(soundEngine.toggleMute())}
       />
 
-      <div className="w-full px-3 pt-3 sm:px-5">
-        <DailyChallengeBanner
-          date={dailyChallengeDate}
-          currentStreak={engine.dailyChallengeProgress.currentStreak}
-          completed={dailyChallengeCompleted}
-          onPlay={startDailyChallenge}
-        />
-      </div>
+      {engine.activeGame.id === freecellGame.id && (
+        <div className="w-full px-3 pt-3 sm:px-5">
+          <DailyChallengeBanner
+            date={dailyChallengeDate}
+            currentStreak={engine.dailyChallengeProgress.currentStreak}
+            completed={dailyChallengeCompleted}
+            onPlay={startDailyChallenge}
+          />
+        </div>
+      )}
 
       <main
         onDoubleClick={() =>

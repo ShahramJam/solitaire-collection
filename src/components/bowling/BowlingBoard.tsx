@@ -5,6 +5,7 @@ import type { GameState } from '../../types';
 import { PlayingCard } from '../card/Card';
 import { BowlingPinsTriangle } from './BowlingPinsTriangle';
 import { BowlingScoreboard } from './BowlingScoreboard';
+import { getCardWidthStyle } from '../board/cardSizing';
 
 interface BowlingBoardProps {
   gameState: GameState;
@@ -27,9 +28,7 @@ export const BowlingBoard: React.FC<BowlingBoardProps> = ({
     return sum + (card ? getBowlingCardValue(card) : 0);
   }, 0);
 
-  const cardWidthStyle: React.CSSProperties = {
-    width: 'clamp(64px, 8.2vw, 106px)',
-  };
+  const cardWidthStyle = getCardWidthStyle();
 
   return (
     <section className="flex flex-col items-center gap-4 flex-1 max-w-4xl mx-auto w-full">

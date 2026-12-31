@@ -112,13 +112,13 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
   };
 
   return (
-    <section className="mx-auto flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2">
+    <section className="mx-auto flex w-full flex-wrap items-start justify-center gap-x-8 gap-y-2">
       {leftTopPiles.length > 0 && (
-        <div className="flex max-w-[min(100%,48vw)] flex-wrap items-center justify-start gap-1.5 sm:gap-2">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2">
           {leftTopPiles.map((pile) => renderSlot(pile, false))}
         </div>
       )}
-      <div className="ml-auto flex max-w-[min(100%,48vw)] flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {foundationPiles.map((pile) => renderSlot(pile, true))}
       </div>
     </section>

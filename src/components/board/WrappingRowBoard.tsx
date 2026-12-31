@@ -4,6 +4,7 @@ import type { GameDefinition, GameState, Pile } from '../../types';
 import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
 import type { ActiveDragInfo } from './ColumnBoard';
+import { getCardWidthStyle } from './cardSizing';
 
 interface WrappingRowBoardProps {
   activeGame: GameDefinition;
@@ -34,9 +35,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
     ? { pileId: pointerDrag!.pileId, cardIndex: pointerDrag!.cardIndex }
     : selected;
 
-  const rowCardWidthStyle: React.CSSProperties = {
-    width: 'clamp(52px, calc((92vw - 12 * 8px) / 13), 102px)',
-  };
+  const rowCardWidthStyle = getCardWidthStyle();
 
   return (
     <section className="flex flex-col gap-3 flex-1">
@@ -68,7 +67,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
                 pileRefs.current[pile.id] = el;
               }}
               style={rowCardWidthStyle}
-              className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${
+              className={`shrink-0 aspect-[2.5/3.5] rounded-lg relative transition-all ${
                 isHoveredDrop
                   ? 'ring-2 ring-amber-300 scale-105 z-20'
                   : isValidTarget
