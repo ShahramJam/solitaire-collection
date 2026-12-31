@@ -43,6 +43,17 @@ function getMaxMovableCards(piles: Pile[], targetIsEmptyTableau: boolean): numbe
   return (1 + emptyFreeCells) * Math.pow(2, usableEmptyCols);
 }
 
+function seededRandom(seed: number): () => number {
+  let value = seed >>> 0;
+  return () => {
+    value += 0x6D2B79F5;
+    let next = value;
+    next = Math.imul(next ^ (next >>> 15), next | 1);
+    next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export const freecellGame: GameDefinition = {
   id: 'freecell',
   title: 'FreeCell',
@@ -52,8 +63,8 @@ export const freecellGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 8,
 
-  setup(): GameState {
-    const deck = createMultiDeck(1, true);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(1, true, seed === undefined ? Math.random : seededRandom(seed));
     const piles: Pile[] = [];
 
     for (let i = 0; i < 4; i++) {
