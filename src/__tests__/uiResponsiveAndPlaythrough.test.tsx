@@ -29,7 +29,7 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     expect(screen.getByRole('heading', { name: 'Daily Challenge' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
-    fireEvent.click(screen.getByRole('button', { name: /Klondike/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Klondike$/i }));
     expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
     expect(container.querySelector('.daily-challenge-banner')).toBeNull();
   });
