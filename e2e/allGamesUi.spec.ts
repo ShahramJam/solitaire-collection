@@ -158,6 +158,11 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
   test('wraps utility and foundation slots independently at narrow widths', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('./');
+    await page.getByRole('button', { name: /Games \\(14\\)/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+    const fourDeckGame = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
+    await fourDeckGame.scrollIntoViewIfNeeded();
+    await fourDeckGame.click();
     const slots = page.locator('main > .board-scroll-region > div > section').first();
     await expect(slots).toBeVisible();
     const layout = await slots.evaluate((el) => ({
