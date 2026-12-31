@@ -191,6 +191,32 @@ export function findAvailableMoves(game: GameDefinition, state: GameState): Hint
   }
   return moves;
 }
+/**
+ * Conservative foundation automation: rank-one cards are always safe; higher
+ * cards wait until both opposite-colour foundations have reached rank - 1.
+ */
+export function findSafeFoundationMove(game: GameDefinition, state: GameState): HintMove | null {
+  if (state.won || game.layoutMode !== 'columns') return null;
+  const foundations = state.piles.filter((pile) => pile.type === 'foundation');
+  for (const source of state.piles) {
+    if (!['tableau', 'freecell', 'reserve'].includes(source.type) || source.cards.length === 0) continue;
+    const cardIndex = source.cards.length - 1;
+    const card = source.cards[cardIndex];
+    if (!card.faceUp || !game.canDrag(state, source.id, cardIndex)) continue;
+    if (card.rank > 1) {
+      const oppositeSuits = isRed(card.suit) ? ['spades', 'clubs'] : ['hearts', 'diamonds'];
+      const safe = oppositeSuits.every((suit) => {
+        const tops = foundations.filter((foundation) => foundation.cards.at(-1)?.suit === suit).map((foundation) => foundation.cards.at(-1)!.rank);
+        return tops.length > 0 && Math.min(...tops) >= card.rank - 1;
+      });
+      if (!safe) continue;
+    }
+    for (const foundation of foundations) {
+      if (game.canDrop(state, source.id, cardIndex, foundation.id)) return { sourcePileId: source.id, cardIndex, targetPileId: foundation.id };
+    }
+  }
+  return null;
+}
 export function checkHasAnyMoves(game: GameDefinition, state: GameState): boolean {
   if (state.won || game.layoutMode === 'pyramid') return true;
   if (findNextHintMove(game, state) !== null) return true;
