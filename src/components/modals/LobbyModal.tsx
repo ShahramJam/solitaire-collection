@@ -195,13 +195,9 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                   const gameStat = stats[entry.id];
                   const wins = gameStat?.wins ?? 0;
                   return (
-                    <button
+                    <div
                       key={entry.id}
-                      disabled={!playable}
-                      onClick={() => entry.game && onSelectGame(entry.game)}
-                      aria-label={entry.title}
-                      aria-current={isCurrent ? 'true' : undefined}
-                      className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:cursor-not-allowed ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
+                      className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
                     >
                       <div className="absolute -right-5 -top-7 text-7xl text-white/[0.025] transition group-hover:text-amber-100/[0.07]" aria-hidden="true">
                         {entry.decks === 1 ? '♠' : entry.decks === 2 ? '♥' : entry.decks === 3 ? '♦' : '♣'}
@@ -222,14 +218,19 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'Win' : 'Wins'}</span>
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
-                        <button type="button" disabled={!playable} onClick={(event) => { event.stopPropagation(); onToggleFavorite(entry.id); }}
+                        <button type="button" disabled={!playable} onClick={() => onToggleFavorite(entry.id)}
                           aria-label={favoriteGameIds.includes(entry.id) ? `Remove ${entry.title} from favorites` : `Add ${entry.title} to favorites`}
                           aria-pressed={favoriteGameIds.includes(entry.id)}
                           className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">
                           {favoriteGameIds.includes(entry.id) ? '★' : '☆'}
                         </button>
+                        <button type="button" disabled={!playable} onClick={() => entry.game && onSelectGame(entry.game)}
+                          aria-label={`Play ${entry.title}`}
+                          className="rounded-md px-2 py-1 font-bold text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:text-slate-400">
+                          {playable ? 'Play →' : 'Soon'}
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
