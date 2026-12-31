@@ -38,14 +38,15 @@ export const klondikeGame: GameDefinition = {
     piles.push({ id: 'waste', type: 'waste', cards: [], label: 'Waste' });
 
     const suits: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
-    suits.forEach((s, idx) => {
+      suits.forEach((_s, idx) => {
       piles.push({
-        id: `foundation-${idx}`,
+        id: `foundation-${idx}`, // (or `foundation-${d}-${idx}` in 3/4-deck games)
         type: 'foundation',
-        cards: [],
-        label: s.toUpperCase(),
+        cards: new Array(),
+        label: 'A',
       });
     });
+
 
     for (let col = 0; col < 7; col++) {
       const colCards = deck.splice(0, col + 1);

@@ -49,13 +49,13 @@ export const tripleYukonGame: GameDefinition = {
     const piles: Pile[] = new Array<Pile>();
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
-    for (let d = 0; d < 3; d++) {
-      suits.forEach((s, idx) => {
+   for (let d = 0; d < 3; d++) {
+      suits.forEach((_s, idx) => {
         piles.push({
-          id: `foundation-${d}-${idx}`,
+          id: `foundation-${d}-${idx}`,  
           type: 'foundation',
           cards: new Array(),
-          label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
+          label: 'A',
         });
       });
     }

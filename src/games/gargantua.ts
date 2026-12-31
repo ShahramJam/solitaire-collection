@@ -49,14 +49,15 @@ export const gargantuaGame: GameDefinition = {
       'diamonds',
       'clubs',
     ];
-    suits.forEach((s, idx) => {
+        suits.forEach((_s, idx) => {
       piles.push({
-        id: `foundation-${idx}`,
+        id: `foundation-${idx}`,  
         type: 'foundation',
-        cards: [],
-        label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
+        cards: new Array(),
+        label: 'A',
       });
     });
+
 
     for (let col = 0; col < 9; col++) {
       const colCards = deck.splice(0, col + 1);

@@ -31,14 +31,18 @@ export const fortyThievesGame: GameDefinition = {
     piles.push({ id: 'waste', type: 'waste', cards: [], label: 'Waste' });
 
     const suits: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs', 'spades', 'hearts', 'diamonds', 'clubs'];
-    suits.forEach((s, idx) => {
+
+
+    suits.forEach((_s, idx) => {
       piles.push({
-        id: `foundation-${idx}`,
+        id: `foundation-${idx}`,  
         type: 'foundation',
-        cards: [],
-        label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
+        cards: new Array(),
+        label: 'A',
       });
     });
+
+ 
 
     // Deal 40 cards face-up across 10 tableau columns (4 cards per column)
     for (let col = 0; col < 10; col++) {

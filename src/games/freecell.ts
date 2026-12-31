@@ -66,14 +66,15 @@ export const freecellGame: GameDefinition = {
     }
 
     const suits: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
-    suits.forEach((s, idx) => {
+     suits.forEach((_s, idx) => {
       piles.push({
-        id: `foundation-${idx}`,
+        id: `foundation-${idx}`,  
         type: 'foundation',
-        cards: [],
-        label: s.toUpperCase(),
+        cards: new Array(),
+        label: 'A',
       });
     });
+
 
     for (let col = 0; col < 8; col++) {
       const count = col < 4 ? 7 : 6;
