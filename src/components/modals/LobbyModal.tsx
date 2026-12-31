@@ -14,11 +14,15 @@ interface LobbyModalProps {
   stats: StatsMap;
   onSelectGame: (game: GameDefinition) => void;
   onResetStats: () => void;
+  favoriteGameIds: string[];
+  recentGameIds: string[];
+  onToggleFavorite: (gameId: string) => void;
   onClose: () => void;
 }
 
 type LobbyTab = 'games' | 'achievements';
 type DeckFilter = 'all' | '1' | '2' | '3' | '4';
+type CollectionFilter = 'all' | 'favorites' | 'recent';
 
 const deckLabels: Record<DeckFilter, string> = {
   all: 'All tables',
@@ -34,11 +38,15 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   stats,
   onSelectGame,
   onResetStats,
+  favoriteGameIds,
+  recentGameIds,
+  onToggleFavorite,
   onClose,
 }) => {
   const [tab, setTab] = useState<LobbyTab>('games');
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
   const [search, setSearch] = useState('');
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all');
 
   const summary = useMemo(() => getCollectionSummary(stats), [stats]);
   const achievements = useMemo(() => getAchievementProgress(stats), [stats]);
@@ -46,13 +54,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
     const term = search.trim().toLowerCase();
     return ROSTER.filter((entry) => {
       const matchesDeck = deckFilter === 'all' || String(entry.decks) === deckFilter;
+      const matchesCollection = collectionFilter === 'all' || (collectionFilter === 'favorites' ? favoriteGameIds.includes(entry.id) : recentGameIds.includes(entry.id));
       const matchesSearch =
         !term ||
         entry.title.toLowerCase().includes(term) ||
         entry.description.toLowerCase().includes(term);
-      return matchesDeck && matchesSearch;
+      return matchesDeck && matchesSearch && matchesCollection;
     });
-  }, [deckFilter, search]);
+  }, [deckFilter, search, collectionFilter, favoriteGameIds, recentGameIds]);
 
   if (!open) return null;
 
@@ -157,6 +166,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                     className="min-h-10 w-full rounded-lg border border-white/10 bg-black/20 py-2 pl-9 pr-3 text-sm text-emerald-50 outline-none placeholder:text-emerald-100/35 focus:border-amber-200/50 focus:ring-2 focus:ring-amber-200/15"
                   />
                 </label>
+                <div className="flex flex-wrap gap-1.5" aria-label="Filter games">
+                  {([{ id: 'all', label: 'All games' }, { id: 'favorites', label: '★ Favorites' }, { id: 'recent', label: 'Recently played' }] as const).map((filter) => (
+                    <button key={filter.id} type="button" onClick={() => setCollectionFilter(filter.id)} aria-pressed={collectionFilter === filter.id}
+                      className={`rounded-lg border px-3 py-2 text-[10px] font-bold transition ${collectionFilter === filter.id ? 'border-amber-200/60 bg-amber-300/15 text-amber-100' : 'border-white/10 bg-white/[0.03] text-emerald-100/55 hover:bg-white/[0.07]'}`}>
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex flex-wrap gap-1.5" aria-label="Filter by deck count">
                   {(Object.keys(deckLabels) as DeckFilter[]).map((filter) => (
                     <button
@@ -178,18 +195,20 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                   const gameStat = stats[entry.id];
                   const wins = gameStat?.wins ?? 0;
                   return (
-                    <button
+                    <div
                       key={entry.id}
-                      disabled={!playable}
-                      onClick={() => entry.game && onSelectGame(entry.game)}
-                      aria-label={entry.title}
-                      aria-current={isCurrent ? 'true' : undefined}
-                      className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:cursor-not-allowed ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
+                      className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
                     >
                       <div className="absolute -right-5 -top-7 text-7xl text-white/[0.025] transition group-hover:text-amber-100/[0.07]" aria-hidden="true">
                         {entry.decks === 1 ? '♠' : entry.decks === 2 ? '♥' : entry.decks === 3 ? '♦' : '♣'}
                       </div>
-                      <div className="relative">
+                      <button
+                        type="button"
+                        disabled={!playable}
+                        onClick={() => entry.game && onSelectGame(entry.game)}
+                        aria-label={entry.title}
+                        className="relative w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-200 disabled:cursor-not-allowed"
+                      >
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <span className="rounded-md border border-amber-200/15 bg-amber-200/[0.07] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-100/75">{entry.decks} {entry.decks === 1 ? 'deck' : 'decks'}</span>
                           {isCurrent ? (
@@ -198,16 +217,23 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                             <span className={`text-[9px] font-bold uppercase tracking-wide ${playable ? 'text-emerald-200/55' : 'text-slate-400'}`}>{playable ? 'Ready to play' : 'Coming soon'}</span>
                           )}
                         </div>
-                        <h3 className="text-base font-bold text-amber-100">{entry.title}</h3>
+                        <h3 id={`game-title-${entry.id}`} className="text-base font-bold text-amber-100">{entry.title}</h3>
                         <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-emerald-100/55">{entry.description}</p>
-                      </div>
+                      </button>
                       <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[10px]">
                         <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'Win' : 'Wins'}</span>
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
-                        <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
+                        <button type="button" disabled={!playable} onClick={() => onToggleFavorite(entry.id)}
+                          aria-label={favoriteGameIds.includes(entry.id) ? "Remove from favorites" : "Add to favorites"}
+                          aria-describedby={`game-title-${entry.id}`}
+                          aria-pressed={favoriteGameIds.includes(entry.id)}
+                          className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">
+                          {favoriteGameIds.includes(entry.id) ? '★' : '☆'}
+                        </button>
+                        <span className="font-bold text-amber-200">{playable ? 'Play →' : 'Soon'}</span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

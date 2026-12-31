@@ -1,0 +1,36 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { soundEngine } from '../audio';
+
+describe('personal game collection', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(soundEngine, 'playCardSlide').mockImplementation(() => {});
+    vi.spyOn(soundEngine, 'playCardSnap').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('lets players favorite games and filter the lobby to favorites', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add to favorites' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: '★ Favorites' }));
+    expect(screen.getByRole('button', { name: 'Klondike' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'FreeCell' })).toBeNull();
+  });
+
+  it('records a played game in the recently played filter', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'FreeCell' }));
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Recently played' }));
+    expect(screen.getByRole('button', { name: 'FreeCell' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Klondike' })).toBeNull();
+  });
+});

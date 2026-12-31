@@ -1,0 +1,14 @@
+{
+  "name": "Royal Solitaire Collection",
+  "short_name": "Solitaire",
+  "description": "Fourteen classic and multi-deck solitaire games.",
+  "start_url": "/solitaire-collection/",
+  "scope": "/solitaire-collection/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03261b",
+  "theme_color": "#062d23",
+  "icons": [
+    { "src": "/solitaire-collection/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

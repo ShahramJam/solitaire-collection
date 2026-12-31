@@ -6,7 +6,10 @@ A React 19 + TypeScript + Vite solitaire suite featuring multiple game variants,
 
 - **Multiple solitaire variants:** Switch between games from the lobby modal, including column-based layouts and pyramid/bowling solitaire (`ColumnBoard`, `BowlingBoard`).
 - **Responsive controls:** Pointer drag-and-drop with a floating multi-card drag overlay (`usePointerDrag`), click-to-select, undo history, legal-move hints, and auto-complete (double-click or keyboard shortcut on eligible column games).
-- **Themes & persistence:** Felt and card-back themes persisted in `localStorage` (`solitaire-felt`, `solitaire-back`), plus statistics tracking and reset controls.
+- **Themes & persistence:** Felt and card-back themes persisted in `localStorage` (`solitaire-felt`, `solitaire-back`), plus statistics tracking, daily challenge streaks, and reset controls.
+- **Daily challenge:** A date-seeded FreeCell deal shared by all visitors for each UTC date, with local completion history and streak achievements.
+- **Personal collection:** Favorite games and a recently played filter, stored privately in the current browser.
+- **Installable offline app:** PWA manifest, branded icon, and a service worker that caches the app shell and loaded assets for offline return visits.
 - **Modals & HUD:** Top bar with live moves/timer (or bowling frame/ball/score), rules modal, out-of-moves modal, victory modal, and theme selector.
 - **Audio engine (`src/audio.ts`):** Auto-discovers MP3 tracks from `src/assets/audio/*.mp3` via Vite's `import.meta.glob`, falls back to a Web Audio Gymnopédie-inspired synth progression if MP3 playback fails, provides synthesized card slide/snap SFX, and supports master mute (`toggleMute()`) alongside independent music and SFX toggles.
 
@@ -24,6 +27,10 @@ A React 19 + TypeScript + Vite solitaire suite featuring multiple game variants,
 - `src/games/` — Game definitions and custom rules (such as bowling solitaire)
 - `src/assets/audio/` — MP3 tracks bundled/discovered at build time
 - `vite.config.ts` — Vite configuration (`@vitejs/plugin-react`, `@tailwindcss/vite`)
+
+## Install and offline play
+
+On supported browsers, use the browser's Install App option to add the collection to your home screen or desktop. After the first successful online load, the service worker caches the app shell and visited game assets so the collection can reopen offline. Game progress, statistics, favorites, and recent games remain local to that browser; they are not synchronized between devices.
 
 ## Getting Started
 
