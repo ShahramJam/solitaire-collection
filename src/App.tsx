@@ -247,6 +247,15 @@ export function App() {
         )}
       </main>
 
+      {showLegalMoves && (
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-30 w-[min(92vw,460px)] -translate-x-1/2" role="status" aria-live="polite">
+          <div className="pointer-events-auto rounded-xl border border-emerald-200/25 bg-[#062d23]/95 px-4 py-3 text-sm text-emerald-50 shadow-2xl backdrop-blur-xl">
+            <strong className="text-amber-200">{legalMoves.length} available {legalMoves.length === 1 ? 'move' : 'moves'}</strong>
+            <p className="mt-1 text-xs text-emerald-100/65">{legalMoves.length ? 'Highlighted cards can move; highlighted piles are valid destinations.' : 'No legal moves are available. Undo a move or start a new deal.'}</p>
+          </div>
+        </div>
+      )}
+
       {hintMove && (
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-30 w-[min(92vw,460px)] -translate-x-1/2" role="status" aria-live="polite">
           <div className="hint-explanation pointer-events-auto flex items-start gap-3 rounded-xl border border-amber-200/30 bg-[#062d23]/95 px-4 py-3 shadow-2xl backdrop-blur-xl">
