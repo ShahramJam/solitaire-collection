@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
-import { loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
+import { clearAllStats, loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
 import { loadDailyChallengeProgress, recordDailyChallengeWin, type DailyChallengeProgress } from '../dailyChallenge';
 import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
 import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
@@ -181,6 +181,10 @@ export function useSolitaireEngine(isPaused: boolean) {
     setAutoCompleting,
     stats,
     setStats,
+    resetAllStats: () => {
+      setStats(clearAllStats());
+      setDailyChallengeProgress(loadDailyChallengeProgress());
+    },
     dailyChallengeProgress,
     activeDailyChallengeDate,
     applyNewState,
