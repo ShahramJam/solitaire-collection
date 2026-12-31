@@ -1,0 +1,103 @@
+import React from 'react';
+import type { CardBackId } from '../../themes';
+import type { GameDefinition, GameState, Pile } from '../../types';
+import { PlayingCard } from '../card/Card';
+import type { ActiveDragInfo } from './ColumnBoard'
+
+interface WrappingRowBoardProps {
+  activeGame: GameDefinition;
+  gameState: GameState;
+  cardBackId: CardBackId;
+  selected: { pileId: string; cardIndex: number } | null;
+  pointerDrag: ActiveDragInfo | null;
+  hoverPileId: string | null;
+  pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
+  onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
+}
+
+export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
+  activeGame,
+  gameState,
+  cardBackId,
+  selected,
+  pointerDrag,
+  hoverPileId,
+  pileRefs,
+  onCardPointerDown,
+}) => {
+  const rowPiles = gameState.piles.filter((p) => p.type === 'row');
+  const isDraggingActive = Boolean(pointerDrag?.hasMoved);
+  const activeSource = isDraggingActive
+    ? { pileId: pointerDrag!.pileId, cardIndex: pointerDrag!.cardIndex }
+    : selected;
+
+  const rowCardWidthStyle: React.CSSProperties = {
+    width: 'clamp(52px, calc((92vw - 12 * 8px) / 13), 102px)',
+  };
+
+  return (
+    <section className="flex flex-col gap-3 flex-1">
+      <div className="text-center text-xs text-emerald-200/85">
+        Drag or click any card onto a matching <strong>Suit</strong> or <strong>Rank</strong>{' '}
+        <strong>1 space</strong> or <strong>3 spaces</strong> to its left (or double-click to auto-jump).
+      </div>
+
+      <div className="flex flex-wrap items-start justify-center gap-2 sm:gap-2.5 pt-1">
+        {rowPiles.map((pile) => {
+          const topIdx = pile.cards.length - 1;
+          const topCard = pile.cards.at(topIdx);
+          if (!topCard) return null;
+
+          const isBeingDragged = isDraggingActive && pointerDrag?.pileId === pile.id;
+          const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards.at(topIdx - 1) : null;
+          const isValidTarget =
+            Boolean(activeSource) &&
+            activeSource!.pileId !== pile.id &&
+            activeGame.canDrop(gameState, activeSource!.pileId, activeSource!.cardIndex, pile.id);
+          const isHoveredDrop = isDraggingActive && hoverPileId === pile.id && isValidTarget;
+
+          return (
+            <div
+              key={pile.id}
+              ref={(el) => {
+                pileRefs.current[pile.id] = el;
+              }}
+              style={rowCardWidthStyle}
+              className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${
+                isHoveredDrop
+                  ? 'ring-3 ring-amber-300 scale-105 z-20'
+                  : isValidTarget
+                  ? 'ring-2 ring-amber-400/85 shadow-[0_0_15px_rgba(251,191,36,0.45)]'
+                  : ''
+              }`}
+            >
+              {revealedCard && (
+                <div className="w-full absolute inset-0 pointer-events-none">
+                  <PlayingCard card={revealedCard} cardBackId={cardBackId} draggable={false} />
+                </div>
+              )}
+
+              <div
+                onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
+                className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
+              >
+                <PlayingCard
+                  card={topCard}
+                  cardBackId={cardBackId}
+                  selected={selected?.pileId === pile.id}
+                  draggable={false}
+                />
+              </div>
+
+              {pile.cards.length > 1 && !isBeingDragged && (
+                <div className="absolute -bottom-1.5 -right-1.5 z-20 bg-emerald-950 border border-amber-400 text-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">
+                  {pile.cards.length}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

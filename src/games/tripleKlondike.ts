@@ -53,7 +53,7 @@ export const tripleKlondikeGame: GameDefinition = {
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
     for (let d = 0; d < 3; d++) {
-      suits.forEach((s, idx) => {
+      suits.forEach((_s, idx) => {
         piles.push({
           id: `foundation-${d}-${idx}`,
           type: 'foundation',
@@ -93,11 +93,21 @@ export const tripleKlondikeGame: GameDefinition = {
     }
 
     if (pile.type === 'tableau') {
+      const slice = pile.cards.slice(cardIndex);
+      for (let i = 0; i < slice.length - 1; i++) {
+        if (
+          isRed(slice[i].suit) === isRed(slice[i + 1].suit) ||
+          slice[i + 1].rank !== slice[i].rank - 1
+        ) {
+          return false;
+        }
+      }
       return true;
     }
 
     return false;
   },
+
 
   canDrop(
     state: GameState,

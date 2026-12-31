@@ -33,3 +33,50 @@
     0 2px 5px rgba(0, 0, 0, 0.4),
     inset 0 0 0 2px #d4af37;
 }
+
+/* Central Card Slot & Label Styles */
+.card-slot {
+  aspect-ratio: 2.5 / 3.5;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 150ms ease;
+}
+
+.card-slot--foundation {
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background-color: rgba(0, 0, 0, 0.25);
+}
+
+.card-slot--utility {
+  border: 2px dashed rgba(251, 191, 36, 0.3);
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.card-slot--valid-drop {
+  box-shadow: 0 0 0 2px #fbbf24;
+  background-color: rgba(251, 191, 36, 0.2);
+  transform: scale(1.05);
+}
+
+.card-slot--redeal {
+  cursor: pointer;
+}
+
+.card-slot--redeal:hover {
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+.card-slot-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(252, 211, 77, 0.45);
+  text-align: center;
+  padding-inline: 0.25rem;
+  line-height: 1.25;
+  user-select: none;
+}

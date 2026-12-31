@@ -1,0 +1,42 @@
+import React from 'react';
+import type { CardBackId } from '../../themes';
+import type { GameDefinition, GameState, Pile } from '../../types';
+import { TableauZone } from './TableauZone';
+import { TopSlotsRow } from './TopSlotsRow';
+import { WrappingRowBoard } from './WrappingRowBoard';
+
+export interface ActiveDragInfo {
+  pileId: string;
+  cardIndex: number;
+  hasMoved: boolean;
+}
+
+interface ColumnBoardProps {
+  activeGame: GameDefinition;
+  gameState: GameState;
+  colCount: number;
+  cardBackId: CardBackId;
+  selected: { pileId: string; cardIndex: number } | null;
+  pointerDrag: ActiveDragInfo | null;
+  hoverPileId: string | null;
+  pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
+  onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
+  onEmptySlotClick: (pile: Pile) => void;
+}
+
+export const ColumnBoard: React.FC<ColumnBoardProps> = (props) => {
+  if (props.activeGame.layoutMode === 'wrapping-row') {
+    return <WrappingRowBoard {...props} />;
+  }
+
+  const cardWidthStyle: React.CSSProperties = {
+    width: `clamp(48px, calc((94vw - ${(props.colCount - 1) * 10}px) / ${props.colCount}), 126px)`,
+  };
+
+  return (
+    <>
+      <TopSlotsRow {...props} cardWidthStyle={cardWidthStyle} />
+      <TableauZone {...props} cardWidthStyle={cardWidthStyle} />
+    </>
+  );
+};

@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { soundEngine } from '../audio';
+import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
+import { klondikeGame } from '../games/klondike';
+import { loadAllStats, recordGameWin, type StatsMap } from '../stats';
+import type { GameDefinition, GameState, Pile } from '../types';
+import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
+import { cloneGameStateSnapshot } from '../utils/pileHelpers';
+
+export function useSolitaireEngine(isPaused: boolean) {
+  const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
+  const [gameState, setGameState] = useState<GameState>(() => klondikeGame.setup());
+  const [history, setHistory] = useState<GameState[]>([]);
+  const [selected, setSelected] = useState<{ pileId: string; cardIndex: number } | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [dismissedStuckAtMove, setDismissedStuckAtMove] = useState<number | null>(null);
+  const [autoCompleting, setAutoCompleting] = useState(false);
+  const [stats, setStats] = useState<StatsMap>(() => loadAllStats());
+  const hasRecordedWinRef = useRef(false);
+
+  const isOutOfMoves = useMemo(
+    () => !gameState.won && activeGame.layoutMode !== 'pyramid' && !checkHasAnyMoves(activeGame, gameState),
+    [activeGame, gameState]
+  );
+  const canAutoComplete = useMemo(
+    () => checkCanAutoComplete(activeGame, gameState),
+    [activeGame, gameState]
+  );
+
+  const applyNewState = (nextPiles: Pile[], nextCustom?: Record<string, unknown>) => {
+    const candidate: GameState = { ...gameState, piles: nextPiles, custom: nextCustom ?? gameState.custom };
+    const nextWon = activeGame.checkWin(candidate);
+    const nextMoves = gameState.moves + 1;
+    if (nextWon && !hasRecordedWinRef.current) {
+      hasRecordedWinRef.current = true;
+      setStats(recordGameWin(activeGame.id, elapsedSeconds, nextMoves));
+    }
+    setHistory((prev) => [...prev, gameState]);
+    setGameState({ ...candidate, moves: nextMoves, won: nextWon });
+    setSelected(null);
+    setDismissedStuckAtMove(null);
+    soundEngine.playCardSnap();
+  };
+
+  useEffect(() => {
+    if (!autoCompleting || gameState.won) {
+      setAutoCompleting(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const foundations = gameState.piles.filter((p) => p.type === 'foundation');
+      const sources = gameState.piles.filter((p) => Array.of('tableau', 'freecell').includes(p.type));
+      for (const src of sources) {
+        if (src.cards.length === 0) continue;
+        const topIdx = src.cards.length - 1;
+        for (const f of foundations) {
+          if (!activeGame.canDrop(gameState, src.id, topIdx, f.id)) continue;
+          const res = activeGame.onDrop(gameState, src.id, topIdx, f.id);
+          if (res.moved) return applyNewState(res.piles);
+        }
+      }
+      setAutoCompleting(false);
+    }, 65);
+    return () => window.clearTimeout(timer);
+  }, [autoCompleting, gameState, activeGame]);
+
+  useEffect(() => {
+    if (gameState.won || isOutOfMoves || isPaused) return;
+    const timer = window.setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [gameState.won, isOutOfMoves, isPaused, activeGame]);
+
+  const handleNewGame = (game: GameDefinition = activeGame) => {
+    hasRecordedWinRef.current = false;
+    setActiveGame(game);
+    setGameState(game.setup());
+    setHistory([]);
+    setSelected(null);
+    setElapsedSeconds(0);
+    setDismissedStuckAtMove(null);
+    setAutoCompleting(false);
+    soundEngine.playCardSlide();
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    setGameState(history[history.length - 1]);
+    setHistory((prev) => prev.slice(0, -1));
+    setSelected(null);
+    setDismissedStuckAtMove(null);
+    setAutoCompleting(false);
+    soundEngine.playCardSlide();
+  };
+
+  const handleBowlingCardClick = (pileId: string) => {
+    const snapshot = cloneGameStateSnapshot(gameState);
+    const res = activeGame.onCardClick(snapshot, pileId, 0, false);
+    if (res.moved) applyNewState(res.piles, snapshot.custom);
+  };
+
+  const handleBowlingEndRoll = () => {
+    const nextState = advanceBowlingRoll(gameState);
+    if (nextState.won && !hasRecordedWinRef.current) {
+      hasRecordedWinRef.current = true;
+      const custom = nextState.custom as unknown as BowlingCustomState | undefined;
+      setStats(recordGameWin(activeGame.id, elapsedSeconds, nextState.moves, custom?.frames.at(9)?.cumulativeScore ?? 0));
+    }
+    setHistory((prev) => [...prev, gameState]);
+    setGameState(nextState);
+    soundEngine.playCardSlide();
+  };
+
+  const handleCardClickAction = (pile: Pile, cardIndex: number, isDouble: boolean) => {
+    if (pile.type === 'stock') {
+      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, false);
+      if (res.moved) applyNewState(res.piles);
+      return;
+    }
+    if (isDouble) {
+      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, true);
+      if (res.moved) return applyNewState(res.piles);
+    }
+    if (selected) {
+      if (selected.pileId === pile.id && selected.cardIndex === cardIndex) return setSelected(null);
+      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id);
+      if (res.moved) return applyNewState(res.piles);
+    }
+    setSelected(
+      activeGame.canDrag(gameState, pile.id, cardIndex)
+        ? (soundEngine.playCardSlide(), { pileId: pile.id, cardIndex })
+        : null
+    );
+  };
+
+  const handleEmptySlotClick = (pile: Pile) => {
+    if (selected) {
+      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id);
+      if (res.moved) return applyNewState(res.piles);
+      setSelected(null);
+    }
+    const res = activeGame.onEmptyPileClick?.(gameState, pile.id);
+    if (res?.moved) applyNewState(res.piles);
+  };
+
+  return {
+    activeGame,
+    gameState,
+    history,
+    selected,
+    elapsedSeconds,
+    isOutOfMoves,
+    showOutOfMovesModal: isOutOfMoves && dismissedStuckAtMove !== gameState.moves,
+    canAutoComplete,
+    autoCompleting,
+    setAutoCompleting,
+    stats,
+    setStats,
+    applyNewState,
+    handleNewGame,
+    handleUndo,
+    handleBowlingCardClick,
+    handleBowlingEndRoll,
+    handleCardClickAction,
+    handleEmptySlotClick,
+    dismissOutOfMoves: () => setDismissedStuckAtMove(gameState.moves),
+  };
+}

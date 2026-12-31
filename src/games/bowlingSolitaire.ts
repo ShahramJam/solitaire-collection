@@ -31,11 +31,6 @@ export interface BowlingCustomState {
   statusMessage: string;
 }
 
-// Pin indices 0..9 arranged in 4 rows:
-// Row 0 (front): 0
-// Row 1:         1, 2
-// Row 2:         3, 4, 5
-// Row 3 (back):  6, 7, 8, 9
 const PIN_NEIGHBORS: Record<number, number[]> = {
   0: Array.of(1, 2),
   1: Array.of(0, 2, 3, 4),
@@ -49,7 +44,6 @@ const PIN_NEIGHBORS: Record<number, number[]> = {
   9: Array.of(5, 8),
 };
 
-// Outer boundary pins exposed at the start of every frame
 const OUTER_PINS = new Set(Array.of(0, 1, 2, 3, 5, 6, 9));
 
 function clonePiles(piles: Pile[]): Pile[] {
@@ -60,24 +54,24 @@ function clonePiles(piles: Pile[]): Pile[] {
 }
 
 export function getBowlingCardValue(card: Card): number {
-  return card.rank === 10 ? 0 : card.rank; // A=1..9, 10=0
+  return card.rank === 10 ? 0 : card.rank;
 }
 
 export function isPinExposed(pinIndex: number, knockedSet: Set<number>): boolean {
   if (knockedSet.has(pinIndex)) return false;
   if (OUTER_PINS.has(pinIndex)) return true;
-  return (PIN_NEIGHBORS[pinIndex] ?? []).some((n) => knockedSet.has(n));
+  return (PIN_NEIGHBORS[pinIndex] ?? new Array<number>()).some((n) => knockedSet.has(n));
 }
 
 function arePinsConnected(indices: number[]): boolean {
   if (indices.length <= 1) return true;
-  const visited = new Set<number>(Array.of(indices[0]));
-  const queue = Array.of(indices[0]);
+  const visited = new Set<number>(Array.of(indices.at(0)!));
+  const queue = Array.of(indices.at(0)!);
   const targetSet = new Set(indices);
 
   while (queue.length > 0) {
     const curr = queue.shift()!;
-    for (const next of PIN_NEIGHBORS[curr] ?? []) {
+    for (const next of PIN_NEIGHBORS[curr] ?? new Array<number>()) {
       if (targetSet.has(next) && !visited.has(next)) {
         visited.add(next);
         queue.push(next);
@@ -93,27 +87,27 @@ function recalculateScoreboard(frames: BowlingFrame[], rolls: number[]): Bowling
   let runningTotal = 0;
 
   for (let i = 0; i < 10; i++) {
-    const f = updated[i];
+    const f = updated.at(i)!;
     if (rollCursor >= rolls.length) {
       f.cumulativeScore = null;
       continue;
     }
 
-    const r1 = rolls[rollCursor];
+    const r1 = rolls.at(rollCursor)!;
     if (i < 9) {
       if (r1 === 10) {
         if (rollCursor + 2 < rolls.length) {
-          runningTotal += 10 + rolls[rollCursor + 1] + rolls[rollCursor + 2];
+          runningTotal += 10 + rolls.at(rollCursor + 1)! + rolls.at(rollCursor + 2)!;
           f.cumulativeScore = runningTotal;
         } else {
           f.cumulativeScore = null;
         }
         rollCursor += 1;
       } else if (rollCursor + 1 < rolls.length) {
-        const r2 = rolls[rollCursor + 1];
+        const r2 = rolls.at(rollCursor + 1)!;
         if (r1 + r2 === 10) {
           if (rollCursor + 2 < rolls.length) {
-            runningTotal += 10 + rolls[rollCursor + 2];
+            runningTotal += 10 + rolls.at(rollCursor + 2)!;
             f.cumulativeScore = runningTotal;
           } else {
             f.cumulativeScore = null;
@@ -128,8 +122,8 @@ function recalculateScoreboard(frames: BowlingFrame[], rolls: number[]): Bowling
         rollCursor += 1;
       }
     } else {
-      const r2 = rolls[rollCursor + 1];
-      const r3 = rolls[rollCursor + 2];
+      const r2 = rolls.at(rollCursor + 1);
+      const r3 = rolls.at(rollCursor + 2);
       if (r1 === 10 || (r2 !== undefined && r1 + r2 === 10)) {
         if (r2 !== undefined && r3 !== undefined) {
           runningTotal += r1 + r2 + r3;
@@ -154,11 +148,10 @@ function dealNewBowlingRound(
   rollsHistory: number[],
   nextFrame: number
 ): GameState {
-  // 40 cards: remove J (11), Q (12), K (13)
   const rawDeck = createDeck(0, false).filter((c) => c.rank <= 10);
   const deck = shuffleCards(rawDeck);
 
-  const piles: Pile[] = [];
+  const piles: Pile[] = new Array<Pile>();
   const rowMap = Array.of(0, 1, 1, 2, 2, 2, 3, 3, 3, 3);
 
   for (let i = 0; i < 10; i++) {
@@ -168,12 +161,11 @@ function dealNewBowlingRound(
       id: `pin-${i}`,
       type: 'pin',
       cards: Array.of(card),
-      row: rowMap[i],
+      row: rowMap.at(i)!,
       col: i,
     });
   }
 
-  // 3 Ball piles of 10 cards each, top card face-up
   for (let b = 0; b < 3; b++) {
     const ballCards = deck.splice(0, 10);
     ballCards[ballCards.length - 1].faceUp = true;
@@ -189,9 +181,9 @@ function dealNewBowlingRound(
     frames: existingFrames,
     currentFrame: nextFrame,
     currentBall: 1,
-    selectedPinIds: [],
-    knockedPinIds: [],
-    usedBallPileIds: [],
+    selectedPinIds: new Array<string>(),
+    knockedPinIds: new Array<string>(),
+    usedBallPileIds: new Array<string>(),
     pinsDownBeforeBall: 0,
     rollsHistory,
     gameOver: nextFrame > 10,
@@ -205,7 +197,6 @@ function dealNewBowlingRound(
     custom: custom as unknown as Record<string, unknown>,
   };
 }
-
 export function advanceBowlingRoll(state: GameState): GameState {
   const custom = state.custom as unknown as BowlingCustomState;
   if (!custom || custom.gameOver) return state;
@@ -217,7 +208,7 @@ export function advanceBowlingRoll(state: GameState): GameState {
 
   const frames = custom.frames.map((f) => ({ ...f }));
   const frameIdx = custom.currentFrame - 1;
-  const frame = frames[frameIdx];
+  const frame = frames.at(frameIdx)!;
 
   if (custom.currentBall === 1) {
     frame.roll1 = pinsThisBall;
@@ -233,7 +224,6 @@ export function advanceBowlingRoll(state: GameState): GameState {
 
   const updatedFrames = recalculateScoreboard(frames, newRolls);
 
-  // Flip next top card on any Ball pile used during this roll
   for (const ballId of custom.usedBallPileIds) {
     const ballPile = piles.find((p) => p.id === ballId);
     if (ballPile && ballPile.cards.length > 0) {
@@ -259,14 +249,15 @@ export function advanceBowlingRoll(state: GameState): GameState {
   if (frameFinished) {
     const nextFrameNum = custom.currentFrame + 1;
     if (nextFrameNum > 10) {
+      const finalScore = updatedFrames.at(9)?.cumulativeScore ?? 0;
       const finalCustom: BowlingCustomState = {
         ...custom,
         frames: updatedFrames,
         rollsHistory: newRolls,
-        selectedPinIds: [],
-        usedBallPileIds: [],
+        selectedPinIds: new Array<string>(),
+        usedBallPileIds: new Array<string>(),
         gameOver: true,
-        statusMessage: `Game Complete! Final Score: ${updatedFrames[9].cumulativeScore ?? 0}`,
+        statusMessage: `Game Complete! Final Score: ${finalScore}`,
       };
       return {
         ...state,
@@ -289,7 +280,7 @@ export function advanceBowlingRoll(state: GameState): GameState {
   if (isTenth && totalKnockedNow === 10) {
     const freshRound = dealNewBowlingRound(updatedFrames, newRolls, 10);
     piles.splice(0, piles.length, ...freshRound.piles);
-    nextKnocked = [];
+    nextKnocked = new Array<string>();
     nextPinsDownBefore = 0;
   }
 
@@ -298,9 +289,9 @@ export function advanceBowlingRoll(state: GameState): GameState {
     ...custom,
     frames: updatedFrames,
     currentBall: nextBall,
-    selectedPinIds: [],
+    selectedPinIds: new Array<string>(),
     knockedPinIds: nextKnocked,
-    usedBallPileIds: [],
+    usedBallPileIds: new Array<string>(),
     pinsDownBeforeBall: nextPinsDownBefore,
     rollsHistory: newRolls,
     statusMessage: `Frame ${custom.currentFrame} • Ball ${nextBall}: Knock down remaining pins or click End Roll.`,
@@ -312,6 +303,12 @@ export function advanceBowlingRoll(state: GameState): GameState {
     moves: state.moves + 1,
     custom: nextCustom as unknown as Record<string, unknown>,
   };
+}
+
+function updateFeedbackOnly(state: GameState, custom: BowlingCustomState, message: string): MoveResult {
+  const nextCustom: BowlingCustomState = { ...custom, statusMessage: message };
+  state.custom = nextCustom as unknown as Record<string, unknown>;
+  return { piles: clonePiles(state.piles), moved: true };
 }
 
 export const bowlingSolitaireGame: GameDefinition = {
@@ -371,11 +368,14 @@ export const bowlingSolitaireGame: GameDefinition = {
       custom.knockedPinIds.map((id) => Number(id.split('-').at(1)))
     );
 
-    // 1. Clicking a Pin toggles selection if exposed
     if (pileId.startsWith('pin-')) {
       const pinIdx = Number(pileId.split('-').at(1));
       if (!isPinExposed(pinIdx, knockedSet)) {
-        return { piles: state.piles, moved: false };
+        return updateFeedbackOnly(
+          state,
+          custom,
+          'That pin is blocked—knock down an outer neighboring pin first.'
+        );
       }
 
       const alreadySelected = custom.selectedPinIds.includes(pileId);
@@ -384,39 +384,64 @@ export const bowlingSolitaireGame: GameDefinition = {
         nextSelected = custom.selectedPinIds.filter((id) => id !== pileId);
       } else {
         if (custom.selectedPinIds.length >= 3) {
-          return { piles: state.piles, moved: false };
+          return updateFeedbackOnly(
+            state,
+            custom,
+            'You can select at most 3 pins per shot. Deselect a pin first.'
+          );
         }
         nextSelected = [...custom.selectedPinIds, pileId];
       }
 
+      const nextIndices = nextSelected.map((id) => Number(id.split('-').at(1)));
+      const connected = arePinsConnected(nextIndices);
+      const nextMessage =
+        nextSelected.length === 0
+          ? `Frame ${custom.currentFrame} • Ball ${custom.currentBall}: Select 1–3 adjacent exposed pins.`
+          : connected
+          ? 'Pins ready—click a Ball card matching the last digit of your sum.'
+          : 'Warning: Selected pins do not touch each other—add a bridge pin or deselect one.';
+
       const nextCustom: BowlingCustomState = {
         ...custom,
         selectedPinIds: nextSelected,
+        statusMessage: nextMessage,
       };
       state.custom = nextCustom as unknown as Record<string, unknown>;
       return { piles: clonePiles(state.piles), moved: true };
     }
 
-    // 2. Clicking a Ball pile attempts to match selected pins
     if (pileId.startsWith('ball-')) {
       if (custom.usedBallPileIds.includes(pileId)) {
-        return { piles: state.piles, moved: false };
+        return updateFeedbackOnly(
+          state,
+          custom,
+          'That Ball pile was already used on this roll—pick another Ball or click End Roll.'
+        );
       }
       if (custom.selectedPinIds.length === 0) {
-        return { piles: state.piles, moved: false };
+        return updateFeedbackOnly(
+          state,
+          custom,
+          'Select 1 to 3 exposed pins first, then click a matching Ball card.'
+        );
       }
 
       const piles = clonePiles(state.piles);
       const ballPile = piles.find((p) => p.id === pileId);
       if (!ballPile || ballPile.cards.length === 0) {
-        return { piles: state.piles, moved: false };
+        return updateFeedbackOnly(state, custom, 'That Ball pile is empty.');
       }
 
       const selectedIndices = custom.selectedPinIds.map((id) =>
         Number(id.split('-').at(1))
       );
       if (!arePinsConnected(selectedIndices)) {
-        return { piles: state.piles, moved: false };
+        return updateFeedbackOnly(
+          state,
+          custom,
+          'Invalid shot: Selected pins must touch each other side-by-side or diagonally.'
+        );
       }
 
       const pinSum = selectedIndices.reduce((sum, idx) => {
@@ -429,7 +454,13 @@ export const bowlingSolitaireGame: GameDefinition = {
       const ballDigit = getBowlingCardValue(ballTopCard);
 
       if (pinSum % 10 !== ballDigit) {
-        return { piles: state.piles, moved: false };
+        const targetLabel = pinSum % 10 === 0 ? '10 (0)' : String(pinSum % 10);
+        const ballLabel = ballDigit === 0 ? '10 (0)' : String(ballDigit);
+        return updateFeedbackOnly(
+          state,
+          custom,
+          `Sum is ${pinSum} (needs a ${targetLabel} Ball), but you clicked a ${ballLabel}.`
+        );
       }
 
       ballPile.cards.pop();
@@ -460,4 +491,3 @@ export const bowlingSolitaireGame: GameDefinition = {
     return Boolean(custom?.gameOver);
   },
 };
-
