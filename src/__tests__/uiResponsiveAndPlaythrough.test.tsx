@@ -18,6 +18,21 @@ function setViewportSize(width: number, height: number) {
 }
 
 describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
+  it('keeps the game lobby within the viewport and makes its content independently scrollable', () => {
+    setViewportSize(375, 667);
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+    const [header, tabs, content] = Array.from(dialog.children) as HTMLElement[];
+    expect(dialog.className).toContain('h-[94dvh]');
+    expect(header.className).toContain('shrink-0');
+    expect(tabs.className).toContain('shrink-0');
+    expect(content.className).toContain('flex-1');
+    expect(content.className).toContain('overflow-y-auto');
+    expect(container.querySelectorAll('[id^="game-title-"]').length).toBeGreaterThan(0);
+  });
+
   it('shows the FreeCell daily challenge only while FreeCell is active', () => {
     setViewportSize(1366, 768);
     const { container } = render(<App />);
