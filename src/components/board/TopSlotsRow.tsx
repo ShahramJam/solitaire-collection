@@ -3,6 +3,7 @@ import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
 import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
+import { rankLabel } from '../../types';
 import type { ActiveDragInfo } from './ColumnBoard';
 
 interface TopSlotsRowProps {
@@ -19,6 +20,8 @@ interface TopSlotsRowProps {
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
+  onCardKeyboard: (pile: Pile, cardIndex: number, isDouble: boolean) => void;
+  onEmptySlotKeyboard: (pile: Pile) => void;
 }
 
 export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
@@ -34,6 +37,8 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
+  onCardKeyboard,
+  onEmptySlotKeyboard,
 }) => {
   const leftTopPiles = gameState.piles.filter((p) =>
     Array.of('stock', 'waste', 'freecell', 'reserve').includes(p.type)
@@ -70,6 +75,12 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         }}
         style={cardWidthStyle}
         onClick={() => (isFoundation || !topCard ? onEmptySlotClick(pile) : undefined)}
+        role={!topCard || isFoundation ? 'button' : undefined}
+        tabIndex={!topCard || isFoundation ? 0 : undefined}
+        aria-label={!topCard || isFoundation ? `${topCard ? 'Foundation' : 'Empty'} ${pile.type} pile ${pile.label || ''}. Activate to place a selected card.` : undefined}
+        onKeyDown={(event) => {
+          if ((!topCard || isFoundation) && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEmptySlotKeyboard(pile); }
+        }}
         className={`card-slot ${
           isFoundation ? 'card-slot--foundation' : 'card-slot--utility'
         } ${isValidDrop ? 'card-slot--valid-drop' : ''} ${
@@ -84,6 +95,10 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         {topCard ? (
           <div
             onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
+            role="button" tabIndex={topCard.faceUp ? 0 : -1} aria-disabled={!topCard.faceUp}
+            aria-pressed={selected?.pileId === pile.id && selected.cardIndex === topIdx}
+            aria-label={`${topCard.faceUp ? 'Select' : 'Hidden'} ${rankLabel(topCard.rank)} of ${topCard.suit} from ${pile.type} pile`}
+            onKeyDown={(event) => { if (topCard.faceUp && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onCardKeyboard(pile, topIdx, false); } }}
             className={`w-full touch-none select-none relative z-10 rounded-lg ${
               isBeingDragged ? 'opacity-0' : 'opacity-100'
             } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : isLegalSource ? 'ring-2 ring-emerald-300/90 shadow-[0_0_12px_rgba(110,231,183,0.35)]' : ''}`}

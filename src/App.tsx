@@ -155,6 +155,7 @@ export function App() {
       style={{ background: activeFelt.backgroundCss }}
       className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-auto transition-colors duration-300"
     >
+      <a href="#game-board" className="skip-link">Skip to game board</a>
       <TopBar
         activeGame={engine.activeGame}
         gameState={engine.gameState}
@@ -209,6 +210,9 @@ export function App() {
       )}
 
       <main
+        id="game-board"
+        tabIndex={-1}
+        aria-label={`${engine.activeGame.title} game board`}
         onDoubleClick={() =>
           engine.activeGame.layoutMode === 'columns' &&
           engine.canAutoComplete &&
@@ -246,9 +250,17 @@ export function App() {
             pileRefs={drag.pileRefs}
             onCardPointerDown={drag.handleCardPointerDown}
             onEmptySlotClick={engine.handleEmptySlotClick}
+            onCardKeyboard={engine.handleCardClickAction}
+            onEmptySlotKeyboard={engine.handleEmptySlotClick}
           />
         )}
       </main>
+
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {engine.gameState.won
+          ? `${engine.activeGame.title} completed in ${engine.gameState.moves} moves.`
+          : `${engine.activeGame.title}: ${engine.gameState.moves} moves played.`}
+      </p>
 
       {showLegalMoves && (
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-30 w-[min(92vw,460px)] -translate-x-1/2" role="status" aria-live="polite">

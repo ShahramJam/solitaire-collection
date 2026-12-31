@@ -3,6 +3,7 @@ import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
 import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
+import { rankLabel } from '../../types';
 import type { ActiveDragInfo } from './ColumnBoard';
 import { getCardWidthStyle } from './cardSizing';
 
@@ -17,6 +18,7 @@ interface WrappingRowBoardProps {
   legalMoves?: HintMove[];
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
+  onCardKeyboard: (pile: Pile, cardIndex: number, isDouble: boolean) => void;
 }
 
 export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
@@ -30,6 +32,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
   legalMoves = [],
   pileRefs,
   onCardPointerDown,
+  onCardKeyboard,
 }) => {
   const rowPiles = gameState.piles.filter((p) => p.type === 'row');
   const isDraggingActive = Boolean(pointerDrag?.hasMoved);
@@ -92,6 +95,10 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
 
               <div
                 onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
+                role="button" tabIndex={topCard.faceUp ? 0 : -1} aria-disabled={!topCard.faceUp}
+                aria-pressed={selected?.pileId === pile.id && selected.cardIndex === topIdx}
+                aria-label={`${topCard.faceUp ? 'Select' : 'Hidden'} ${rankLabel(topCard.rank)} of ${topCard.suit} from row ${pile.id}`}
+                onKeyDown={(event) => { if (topCard.faceUp && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onCardKeyboard(pile, topIdx, false); } }}
                 className={`w-full touch-none select-none relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
               >
                 <PlayingCard

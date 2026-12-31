@@ -312,3 +312,7 @@
     animation: none !important;
   }
 }
+
+
+.skip-link { position:absolute; z-index:100; top:.5rem; left:.5rem; transform:translateY(-160%); border-radius:.5rem; background:#f5d58a; color:#052d23; padding:.7rem 1rem; font-weight:800; }
+.skip-link:focus { transform:translateY(0); }

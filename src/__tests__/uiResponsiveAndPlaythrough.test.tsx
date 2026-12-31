@@ -33,6 +33,18 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     expect(container.querySelectorAll('[id^="game-title-"]').length).toBeGreaterThan(0);
   });
 
+  it('makes exposed cards keyboard-operable and announces move progress', () => {
+    setViewportSize(1366, 768);
+    const { container } = render(<App />);
+    const exposedCard = Array.from(container.querySelectorAll('[role="button"][aria-label^="Select"]')).find((el) => (el as HTMLElement).tabIndex === 0) as HTMLElement | undefined;
+    expect(exposedCard).toBeTruthy();
+    expect(exposedCard?.getAttribute('aria-label')).toMatch(/Select .* from tableau column/);
+    fireEvent.keyDown(exposedCard!, { key: 'Enter' });
+    expect(exposedCard?.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('status').textContent).toMatch(/moves played/i);
+    expect(screen.getByRole('link', { name: 'Skip to game board' })).toBeTruthy();
+  });
+
   it('reveals and hides available legal moves with accessible status feedback', () => {
     setViewportSize(1366, 768);
     render(<App />);

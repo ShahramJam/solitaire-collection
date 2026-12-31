@@ -26,6 +26,8 @@ interface ColumnBoardProps {
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
+  onCardKeyboard: (pile: Pile, cardIndex: number, isDouble: boolean) => void;
+  onEmptySlotKeyboard: (pile: Pile) => void;
 }
 
 export const ColumnBoard: React.FC<ColumnBoardProps> = (props) => {
