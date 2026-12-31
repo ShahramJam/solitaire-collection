@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { ROSTER } from '../../data/roster';
-import { formatShortDuration, type StatsMap } from '../../stats';
+import {
+  formatShortDuration,
+  getAchievementProgress,
+  getCollectionSummary,
+  type StatsMap,
+} from '../../stats';
 import type { GameDefinition } from '../../types';
 
 interface LobbyModalProps {
@@ -12,6 +17,17 @@ interface LobbyModalProps {
   onClose: () => void;
 }
 
+type LobbyTab = 'games' | 'achievements';
+type DeckFilter = 'all' | '1' | '2' | '3' | '4';
+
+const deckLabels: Record<DeckFilter, string> = {
+  all: 'All tables',
+  '1': '1 deck',
+  '2': '2 decks',
+  '3': '3 decks',
+  '4': '4 decks',
+};
+
 export const LobbyModal: React.FC<LobbyModalProps> = ({
   open,
   activeGameId,
@@ -20,106 +36,203 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   onResetStats,
   onClose,
 }) => {
+  const [tab, setTab] = useState<LobbyTab>('games');
+  const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
+  const [search, setSearch] = useState('');
+
+  const summary = useMemo(() => getCollectionSummary(stats), [stats]);
+  const achievements = useMemo(() => getAchievementProgress(stats), [stats]);
+  const visibleGames = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return ROSTER.filter((entry) => {
+      const matchesDeck = deckFilter === 'all' || String(entry.decks) === deckFilter;
+      const matchesSearch =
+        !term ||
+        entry.title.toLowerCase().includes(term) ||
+        entry.description.toLowerCase().includes(term);
+      return matchesDeck && matchesSearch;
+    });
+  }, [deckFilter, search]);
+
   if (!open) return null;
-  const deckTiers = Array.of<1 | 2 | 3 | 4>(1, 2, 3, 4);
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4 touch-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020d09]/80 p-2 backdrop-blur-md touch-auto sm:p-5"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Solitaire Collection Lobby"
-        onClick={(e) => e.stopPropagation()}
-        className="bg-emerald-950 border-2 border-amber-500/50 rounded-xl max-w-4xl w-full max-h-[88vh] min-h-0 flex flex-col shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[94dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-amber-200/25 bg-[#082f24] shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
       >
-        <div className="px-6 py-4 border-b border-amber-500/30 flex items-center justify-between bg-black/25">
-          <div>
-            <h2 className="text-xl font-bold text-amber-300">Solitaire Collection Lobby</h2>
-            <p className="text-xs text-emerald-200/80">Select a table by deck count (1 to 4 Decks)</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {Object.keys(stats).length > 0 && (
-              <button
-                onClick={onResetStats}
-                className="px-2.5 py-1 rounded bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs cursor-pointer"
-              >
-                Reset Stats
-              </button>
-            )}
+        <div className="relative overflow-hidden border-b border-amber-200/15 bg-gradient-to-br from-[#124d38] via-[#0b392b] to-[#08271f] px-4 py-5 sm:px-7 sm:py-6">
+          <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full border border-amber-200/10" />
+          <div className="pointer-events-none absolute -right-2 -top-12 h-40 w-40 rounded-full border border-amber-200/10" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-100/60">The Royal Table</p>
+              <h2 className="text-2xl font-bold tracking-tight text-amber-100 sm:text-3xl">Choose your next game</h2>
+              <p className="mt-1 text-xs text-emerald-100/70 sm:text-sm">Four deck collections. Fourteen ways to play.</p>
+            </div>
             <button
               onClick={onClose}
-              className="px-3 py-1 rounded bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-sm cursor-pointer"
+              aria-label="Close game lobby"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/15 text-lg text-emerald-50 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
-              ✕ Close
+              ×
             </button>
+          </div>
+
+          <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Victories</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.totalWins}</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Deals played</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.totalDeals}</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Games mastered</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.gamesWon}<span className="ml-1 text-xs font-medium text-emerald-100/50">/ 14</span></p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Trophies</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.unlockedAchievements}<span className="ml-1 text-xs font-medium text-emerald-100/50">/ {summary.achievementCount}</span></p>
+            </div>
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-6">
-          {deckTiers.map((deckCount) => (
-            <div key={deckCount}>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400 border-b border-amber-500/20 pb-1.5 mb-3">
-                {deckCount} {deckCount === 1 ? 'Deck (52 Cards)' : `Decks (${deckCount * 52} Cards)`}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {ROSTER.filter((r) => r.decks === deckCount).map((entry) => {
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-7">
+          <div className="flex rounded-lg border border-white/10 bg-black/15 p-1" role="tablist" aria-label="Lobby sections">
+            <button
+              role="tab"
+              aria-selected={tab === 'games'}
+              onClick={() => setTab('games')}
+              className={`rounded-md px-4 py-2 text-xs font-bold transition ${tab === 'games' ? 'bg-amber-300 text-emerald-950 shadow' : 'text-emerald-100/65 hover:text-emerald-50'}`}
+            >
+              ♠ Games
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'achievements'}
+              onClick={() => setTab('achievements')}
+              className={`rounded-md px-4 py-2 text-xs font-bold transition ${tab === 'achievements' ? 'bg-amber-300 text-emerald-950 shadow' : 'text-emerald-100/65 hover:text-emerald-50'}`}
+            >
+              ✦ Achievements
+            </button>
+          </div>
+          {Object.keys(stats).length > 0 && (
+            <button
+              onClick={onResetStats}
+              className="rounded-lg border border-rose-300/20 px-3 py-2 text-[10px] font-semibold text-rose-200/75 transition hover:border-rose-300/50 hover:bg-rose-400/10"
+            >
+              Reset stats
+            </button>
+          )}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-5">
+          {tab === 'games' ? (
+            <>
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <label className="relative block flex-1">
+                  <span className="sr-only">Search solitaire games</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-100/45">⌕</span>
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Find a game..."
+                    className="min-h-10 w-full rounded-lg border border-white/10 bg-black/20 py-2 pl-9 pr-3 text-sm text-emerald-50 outline-none placeholder:text-emerald-100/35 focus:border-amber-200/50 focus:ring-2 focus:ring-amber-200/15"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-1.5" aria-label="Filter by deck count">
+                  {(Object.keys(deckLabels) as DeckFilter[]).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => setDeckFilter(filter)}
+                      aria-pressed={deckFilter === filter}
+                      className={`rounded-lg border px-3 py-2 text-[10px] font-bold transition ${deckFilter === filter ? 'border-amber-200/60 bg-amber-300/15 text-amber-100' : 'border-white/10 bg-white/[0.03] text-emerald-100/55 hover:bg-white/[0.07]'}`}
+                    >
+                      {deckLabels[filter]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleGames.map((entry) => {
                   const playable = Boolean(entry.game);
                   const isCurrent = activeGameId === entry.id;
                   const gameStat = stats[entry.id];
-
+                  const wins = gameStat?.wins ?? 0;
                   return (
                     <button
                       key={entry.id}
                       disabled={!playable}
                       onClick={() => entry.game && onSelectGame(entry.game)}
-                      className={`text-left p-3.5 rounded-lg border transition flex flex-col justify-between ${
-                        playable
-                          ? isCurrent
-                            ? 'bg-amber-500/20 border-amber-400 cursor-pointer'
-                            : 'bg-emerald-900/50 hover:bg-emerald-800/70 border-amber-500/30 cursor-pointer'
-                          : 'bg-black/25 border-white/10 opacity-60 cursor-not-allowed'
-                      }`}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:cursor-not-allowed ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-bold text-amber-200">{entry.title}</span>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                              playable
-                                ? 'bg-emerald-600/60 text-emerald-100 border border-emerald-400/40'
-                                : 'bg-white/10 text-gray-300'
-                            }`}
-                          >
-                            {playable ? 'Playable' : 'Coming Soon'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-emerald-100/80 leading-relaxed">
-                          {entry.description}
-                        </p>
+                      <div className="absolute -right-5 -top-7 text-7xl text-white/[0.025] transition group-hover:text-amber-100/[0.07]" aria-hidden="true">
+                        {entry.decks === 1 ? '♠' : entry.decks === 2 ? '♥' : entry.decks === 3 ? '♦' : '♣'}
                       </div>
-
-                      {gameStat && (
-                        <div className="mt-2.5 pt-1.5 border-t border-amber-500/20 flex items-center gap-3 text-[11px] text-amber-300/95 font-mono">
-                          <span>🏆 {gameStat.wins} {gameStat.wins === 1 ? 'Win' : 'Wins'}</span>
-                          {entry.id === 'bowling' ? (
-                            <span>🎳 Best: {gameStat.bestBowlingScore ?? 0}</span>
+                      <div className="relative">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="rounded-md border border-amber-200/15 bg-amber-200/[0.07] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-100/75">{entry.decks} {entry.decks === 1 ? 'deck' : 'decks'}</span>
+                          {isCurrent ? (
+                            <span className="rounded-full bg-amber-300 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-emerald-950">At this table</span>
                           ) : (
-                            <>
-                              <span>⏱ {formatShortDuration(gameStat.bestTimeSeconds)}</span>
-                              <span>🎯 {gameStat.fewestMoves ?? '--'} moves</span>
-                            </>
+                            <span className={`text-[9px] font-bold uppercase tracking-wide ${playable ? 'text-emerald-200/55' : 'text-slate-400'}`}>{playable ? 'Ready to play' : 'Coming soon'}</span>
                           )}
                         </div>
-                      )}
+                        <h3 className="text-base font-bold text-amber-100">{entry.title}</h3>
+                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-emerald-100/55">{entry.description}</p>
+                      </div>
+                      <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[10px]">
+                        <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'victory' : 'victories'}</span>
+                        <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
+                        <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
+                      </div>
                     </button>
                   );
                 })}
               </div>
+              {visibleGames.length === 0 && (
+                <div className="rounded-xl border border-dashed border-white/15 py-12 text-center text-sm text-emerald-100/50">No games match that search. Try another name or deck count.</div>
+              )}
+            </>
+          ) : (
+            <div>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold text-amber-100">Your trophy cabinet</h3>
+                <p className="mt-1 text-xs text-emerald-100/55">Milestones are earned automatically as you play. Progress is saved in this browser.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {achievements.map((achievement) => (
+                  <div key={achievement.id} className={`rounded-xl border p-4 ${achievement.unlocked ? 'border-amber-200/35 bg-gradient-to-br from-amber-300/10 to-transparent' : 'border-white/10 bg-black/10'}`}>
+                    <div className="flex items-start gap-3">
+                      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${achievement.unlocked ? 'bg-amber-300/15' : 'bg-white/5 grayscale opacity-60'}`} aria-hidden="true">{achievement.icon}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className={`text-sm font-bold ${achievement.unlocked ? 'text-amber-100' : 'text-emerald-50/75'}`}>{achievement.title}</h4>
+                          <span className={`shrink-0 text-[9px] font-extrabold uppercase tracking-wider ${achievement.unlocked ? 'text-amber-200' : 'text-emerald-100/35'}`}>{achievement.unlocked ? 'Unlocked' : 'In progress'}</span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/50">{achievement.description}</p>
+                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/30">
+                          <div className={`h-full rounded-full transition-all ${achievement.unlocked ? 'bg-amber-300' : 'bg-emerald-300/65'}`} style={{ width: `${Math.min(100, (achievement.progress / achievement.target) * 100)}%` }} />
+                        </div>
+                        <p className="mt-1 text-right font-mono text-[9px] text-emerald-100/45">{Math.min(achievement.progress, achievement.target)} / {achievement.target}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>
