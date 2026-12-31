@@ -174,6 +174,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                       key={entry.id}
                       disabled={!playable}
                       onClick={() => entry.game && onSelectGame(entry.game)}
+                      aria-label={entry.title}
                       aria-current={isCurrent ? 'true' : undefined}
                       className={`group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:cursor-not-allowed ${isCurrent ? 'border-amber-200/70 bg-gradient-to-br from-amber-300/15 to-amber-600/5 shadow-[inset_0_0_0_1px_rgba(253,230,138,0.08)]' : playable ? 'border-white/10 bg-white/[0.035] hover:-translate-y-0.5 hover:border-amber-200/35 hover:bg-white/[0.07]' : 'border-white/5 bg-black/15 opacity-45'}`}
                     >
@@ -193,7 +194,10 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-emerald-100/55">{entry.description}</p>
                       </div>
                       <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[10px]">
-                        <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'victory' : 'victories'}</span>
+                        <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'Win' : 'Wins'}</span>
+                        <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
+                        <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
+                        <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
                       </div>
