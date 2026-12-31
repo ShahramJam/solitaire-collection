@@ -164,3 +164,67 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.daily-challenge-banner {
+  animation: daily-banner-arrive 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes daily-banner-arrive {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.victory-panel {
+  animation: victory-panel-arrive 420ms cubic-bezier(0.18, 0.8, 0.25, 1) both;
+}
+
+@keyframes victory-panel-arrive {
+  0% { opacity: 0; transform: translateY(18px) scale(0.94); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.victory-confetti {
+  position: absolute;
+  inset: -20px 0 auto;
+  height: 190px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.victory-confetti span {
+  position: absolute;
+  top: -18px;
+  left: calc((var(--confetti-index, 0) * 5.55%) + 2%);
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: hsl(calc(var(--confetti-index, 0) * 31), 78%, 68%);
+  animation: victory-confetti-fall 1.8s ease-in both;
+}
+
+.victory-confetti span:nth-child(1) { left: 3%; --confetti-index: 1; animation-delay: 30ms; }
+.victory-confetti span:nth-child(2) { left: 9%; --confetti-index: 2; animation-delay: 180ms; }
+.victory-confetti span:nth-child(3) { left: 15%; --confetti-index: 3; animation-delay: 90ms; }
+.victory-confetti span:nth-child(4) { left: 21%; --confetti-index: 4; animation-delay: 260ms; }
+.victory-confetti span:nth-child(5) { left: 27%; --confetti-index: 5; animation-delay: 120ms; }
+.victory-confetti span:nth-child(6) { left: 33%; --confetti-index: 6; animation-delay: 210ms; }
+.victory-confetti span:nth-child(7) { left: 39%; --confetti-index: 7; animation-delay: 60ms; }
+.victory-confetti span:nth-child(8) { left: 45%; --confetti-index: 8; animation-delay: 300ms; }
+.victory-confetti span:nth-child(9) { left: 51%; --confetti-index: 9; animation-delay: 140ms; }
+.victory-confetti span:nth-child(10) { left: 57%; --confetti-index: 10; animation-delay: 250ms; }
+.victory-confetti span:nth-child(11) { left: 63%; --confetti-index: 11; animation-delay: 80ms; }
+.victory-confetti span:nth-child(12) { left: 69%; --confetti-index: 12; animation-delay: 190ms; }
+.victory-confetti span:nth-child(13) { left: 75%; --confetti-index: 13; animation-delay: 40ms; }
+.victory-confetti span:nth-child(14) { left: 81%; --confetti-index: 14; animation-delay: 280ms; }
+.victory-confetti span:nth-child(15) { left: 87%; --confetti-index: 15; animation-delay: 100ms; }
+.victory-confetti span:nth-child(16) { left: 93%; --confetti-index: 16; animation-delay: 230ms; }
+.victory-confetti span:nth-child(17) { left: 97%; --confetti-index: 17; animation-delay: 160ms; }
+.victory-confetti span:nth-child(18) { left: 48%; --confetti-index: 18; animation-delay: 340ms; }
+
+@keyframes victory-confetti-fall {
+  0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(220px) rotate(420deg); }
+}

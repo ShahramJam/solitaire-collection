@@ -1,3 +1,4 @@
+import { clearDailyChallengeProgress, loadDailyChallengeProgress } from './dailyChallenge';
 export interface GameStats {
   wins: number;
   bestTimeSeconds: number | null;
@@ -108,6 +109,7 @@ export function getAchievementProgress(stats: StatsMap): Achievement[] {
   const totalWins = entries.reduce((sum, game) => sum + game.wins, 0);
   const distinctGamesWon = entries.filter((game) => game.wins > 0).length;
   const bestBowling = stats.bowling?.bestBowlingScore ?? 0;
+  const daily = loadDailyChallengeProgress();
 
   const items: Achievement[] = [
     { id: 'first-win', title: 'First Victory', description: 'Win your first solitaire game.', icon: '🏆', progress: totalWins, target: 1, unlocked: totalWins >= 1 },
@@ -115,6 +117,9 @@ export function getAchievementProgress(stats: StatsMap): Achievement[] {
     { id: 'ten-wins', title: 'Table Regular', description: 'Collect ten victories.', icon: '⭐', progress: totalWins, target: 10, unlocked: totalWins >= 10 },
     { id: 'three-variants', title: 'Variety Player', description: 'Win three different game variants.', icon: '🃏', progress: distinctGamesWon, target: 3, unlocked: distinctGamesWon >= 3 },
     { id: 'bowling-100', title: 'Perfect Frame', description: 'Score 100 or more in Bowling Solitaire.', icon: '🎳', progress: bestBowling, target: 100, unlocked: bestBowling >= 100 },
+    { id: 'daily-first', title: 'Daily Devotee', description: 'Complete your first Daily Challenge.', icon: '📅', progress: daily.completedDates.length, target: 1, unlocked: daily.completedDates.length >= 1 },
+    { id: 'daily-three', title: 'Three-Day Rhythm', description: 'Build a three-day Daily Challenge streak.', icon: '🔥', progress: daily.bestStreak, target: 3, unlocked: daily.bestStreak >= 3 },
+    { id: 'daily-seven', title: 'Weekly Champion', description: 'Build a seven-day Daily Challenge streak.', icon: '👑', progress: daily.bestStreak, target: 7, unlocked: daily.bestStreak >= 7 },
   ];
 
   return items;
@@ -132,10 +137,15 @@ export function getCollectionSummary(stats: StatsMap) {
     gamesWon,
     unlockedAchievements: achievements.filter((item) => item.unlocked).length,
     achievementCount: achievements.length,
+    dailyChallengesCompleted: loadDailyChallengeProgress().completedDates.length,
+    currentDailyStreak: loadDailyChallengeProgress().currentStreak,
+    bestDailyStreak: loadDailyChallengeProgress().bestStreak,
+    winRatePercent: totalDeals > 0 ? Math.round((totalWins / totalDeals) * 100) : 0,
   };
 }
 
 export function clearAllStats(): StatsMap {
+  clearDailyChallengeProgress();
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
