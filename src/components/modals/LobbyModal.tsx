@@ -211,7 +211,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                             <span className={`text-[9px] font-bold uppercase tracking-wide ${playable ? 'text-emerald-200/55' : 'text-slate-400'}`}>{playable ? 'Ready to play' : 'Coming soon'}</span>
                           )}
                         </div>
-                        <h3 className="text-base font-bold text-amber-100">{entry.title}</h3>
+                        <h3 id={`game-title-${entry.id}`} className="text-base font-bold text-amber-100">{entry.title}</h3>
                         <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-emerald-100/55">{entry.description}</p>
                       </div>
                       <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[10px]">
@@ -219,13 +219,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
                         <button type="button" disabled={!playable} onClick={() => onToggleFavorite(entry.id)}
-                          aria-label={favoriteGameIds.includes(entry.id) ? `Remove ${entry.title} from favorites` : `Add ${entry.title} to favorites`}
+                          aria-label={favoriteGameIds.includes(entry.id) ? "Remove from favorites" : "Add to favorites"}
+                          aria-describedby={`game-title-${entry.id}`}
                           aria-pressed={favoriteGameIds.includes(entry.id)}
                           className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">
                           {favoriteGameIds.includes(entry.id) ? '★' : '☆'}
                         </button>
                         <button type="button" disabled={!playable} onClick={() => entry.game && onSelectGame(entry.game)}
-                          aria-label={`Play ${entry.title}`}
+                          aria-label={entry.title}
                           className="rounded-md px-2 py-1 font-bold text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:text-slate-400">
                           {playable ? 'Play →' : 'Soon'}
                         </button>
