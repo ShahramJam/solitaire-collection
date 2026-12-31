@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { klondikeGame } from '../games/klondike';
 import type { Card, GameState } from '../types';
-import { checkCanAutoComplete, findAvailableMoves, findNextHintMove } from '../utils/boardChecks';
+import { checkCanAutoComplete, findAvailableMoves, findNextHintMove, findSafeFoundationMove } from '../utils/boardChecks';
 
 const makeCard = (
   id: string,
@@ -57,6 +57,36 @@ describe('Board Checks (Hints & Auto-Complete)', () => {
   it('does not report moves for a completed deal', () => {
     const state: GameState = { moves: 0, won: true, piles: [] };
     expect(findAvailableMoves(klondikeGame, state)).toEqual([]);
+  });
+
+  it('allows an Ace to move automatically to a legal foundation', () => {
+    const state: GameState = { moves: 0, won: false, piles: [
+      { id: 'foundation-0', type: 'foundation', cards: [] },
+      { id: 'tableau-0', type: 'tableau', cards: [makeCard('ace', 'spades', 1)] },
+    ] };
+    expect(findSafeFoundationMove(klondikeGame, state)).toEqual({ sourcePileId: 'tableau-0', cardIndex: 0, targetPileId: 'foundation-0' });
+  });
+
+  it('holds a low foundation card until both opposite-colour foundations catch up', () => {
+    const state: GameState = { moves: 0, won: false, piles: [
+      { id: 'foundation-spades', type: 'foundation', cards: [makeCard('s1', 'spades', 1)] },
+      { id: 'foundation-hearts', type: 'foundation', cards: [makeCard('h1', 'hearts', 1)] },
+      { id: 'foundation-clubs', type: 'foundation', cards: [] },
+      { id: 'foundation-diamonds', type: 'foundation', cards: [] },
+      { id: 'tableau-0', type: 'tableau', cards: [makeCard('h2', 'hearts', 2)] },
+    ] };
+    expect(findSafeFoundationMove(klondikeGame, state)).toBeNull();
+  });
+
+  it('allows a foundation move when both opposite-colour foundations are sufficiently advanced', () => {
+    const state: GameState = { moves: 0, won: false, piles: [
+      { id: 'foundation-spades', type: 'foundation', cards: [makeCard('s1', 'spades', 1)] },
+      { id: 'foundation-hearts', type: 'foundation', cards: [makeCard('h1', 'hearts', 1)] },
+      { id: 'foundation-clubs', type: 'foundation', cards: [makeCard('c1', 'clubs', 1)] },
+      { id: 'foundation-diamonds', type: 'foundation', cards: [makeCard('d1', 'diamonds', 1)] },
+      { id: 'tableau-0', type: 'tableau', cards: [makeCard('h2', 'hearts', 2)] },
+    ] };
+    expect(findSafeFoundationMove(klondikeGame, state)).toEqual({ sourcePileId: 'tableau-0', cardIndex: 0, targetPileId: 'foundation-hearts' });
   });
 
   it('enables Auto-Complete only when Stock/Waste are empty and all columns are face-up & sorted', () => {
