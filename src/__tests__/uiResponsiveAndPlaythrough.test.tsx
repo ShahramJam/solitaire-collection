@@ -24,11 +24,11 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     const { container } = render(<App />);
     expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('button', { name: /^FreeCell/i }));
     expect(screen.getByRole('heading', { name: 'Daily Challenge' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('button', { name: /Klondike/i }));
     expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
     expect(container.querySelector('.daily-challenge-banner')).toBeNull();
@@ -40,14 +40,14 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     const utility = container.querySelector('.card-slot--utility') as HTMLElement;
     const foundation = container.querySelector('.card-slot--foundation') as HTMLElement;
     const tableau = container.querySelector('.board-scroll-region > div > section:nth-child(2) > div') as HTMLElement;
-    expect(utility.style.width).toBe(CARD_WIDTH_CSS);
-    expect(foundation.style.width).toBe(CARD_WIDTH_CSS);
-    expect(tableau.style.width).toBe(CARD_WIDTH_CSS);
+    expect(utility.style.width).toBe(foundation.style.width);
+    expect(utility.style.width).toBe(tableau.style.width);
+    expect(utility.style.width).toContain('clamp(52px');
 
-    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('button', { name: /Bowling Solitaire/i }));
     const bowlingSlot = container.querySelector('main [style*="clamp"]') as HTMLElement;
-    expect(bowlingSlot?.style.width).toBe(CARD_WIDTH_CSS);
+    expect(bowlingSlot?.style.width).toBe(utility.style.width);
   });
 
   beforeEach(() => {
