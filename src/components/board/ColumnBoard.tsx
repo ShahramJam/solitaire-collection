@@ -32,13 +32,17 @@ export const ColumnBoard: React.FC<ColumnBoardProps> = (props) => {
   }
 
   const cardWidthStyle: React.CSSProperties = {
-    width: `clamp(36px, calc((94vw - ${(props.colCount - 1) * 8}px) / ${props.colCount}), 126px)`,
+    width: `clamp(40px, calc((min(94vw, 1710px) - ${(props.colCount - 1) * 8}px) / ${props.colCount}), 126px)`,
+    flex: '0 0 auto',
   };
+  const boardMinWidth = `max(100%, calc(${props.colCount} * 40px + ${(props.colCount - 1) * 8}px))`;
 
   return (
-    <>
-      <TopSlotsRow {...props} cardWidthStyle={cardWidthStyle} />
-      <TableauZone {...props} cardWidthStyle={cardWidthStyle} />
-    </>
+    <div className="board-scroll-region w-full min-w-0 overflow-x-auto overscroll-x-contain pb-2">
+      <div className="mx-auto flex min-w-full flex-col gap-5" style={{ minWidth: boardMinWidth }}>
+        <TopSlotsRow {...props} cardWidthStyle={cardWidthStyle} />
+        <TableauZone {...props} cardWidthStyle={cardWidthStyle} />
+      </div>
+    </div>
   );
 };

@@ -44,7 +44,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
 
       // 3. Mode-specific live UI interaction & pixel bounding-box checks
       if (game.mode === 'columns') {
-        const tableauCols = page.locator('main > section').nth(1).locator(':scope > div');
+        const tableauCols = page.locator('.board-scroll-region > div > section').nth(1).locator(':scope > div');
         await expect(tableauCols).toHaveCount(game.expectedCols);
 
         const firstColBox = await tableauCols.first().boundingBox();
@@ -103,8 +103,8 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('./');
 
-    const firstLabel = page.locator('.card-slot-label').first();
-    await expect(firstLabel).toHaveText('A');
+    const firstLabel = page.locator('.card-slot-label').filter({ hasText: /^A$/ }).first();
+    await expect(firstLabel).toBeVisible();
 
     const desktopFontSize = await firstLabel.evaluate((el) =>
       parseFloat(window.getComputedStyle(el).fontSize)
@@ -118,11 +118,63 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     expect(mobileFontSize).toBeLessThan(desktopFontSize);
 
     // Ensure label never overflows outside its parent slot box on mobile
-    const slotBox = await page.locator('.card-slot').first().boundingBox();
+    const slotBox = await page.locator('.card-slot').filter({ has: firstLabel }).first().boundingBox();
     const labelBox = await firstLabel.boundingBox();
     expect(slotBox).not.toBeNull();
     expect(labelBox).not.toBeNull();
     expect(labelBox!.width).toBeLessThanOrEqual(slotBox!.width + 1);
+  });
+
+
+  test('keeps multi-deck boards usable in a contained horizontal scroller on phone and laptop widths', async ({ page }) => {
+    for (const viewport of [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1366, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('./');
+      await page.getByRole('button', { name: /Games \(14\)/i }).click();
+      const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+      const gameButton = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
+      await gameButton.scrollIntoViewIfNeeded();
+      await gameButton.click();
+      await expect(page.getByRole('heading', { name: 'Four-Deck Forty Thieves' })).toBeVisible();
+
+      const geometry = await page.evaluate(() => {
+        const scroller = document.querySelector('.board-scroll-region');
+        const tableau = document.querySelector('.board-scroll-region > div > section:last-child');
+        const firstCard = tableau?.querySelector(':scope > div');
+        return {
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: document.documentElement.clientWidth,
+          scrollWidth: scroller?.scrollWidth ?? 0,
+          clientWidth: scroller?.clientWidth ?? 0,
+          cardWidth: firstCard?.getBoundingClientRect().width ?? 0,
+        };
+      });
+      expect(geometry.pageWidth).toBeLessThanOrEqual(geometry.viewportWidth);
+      expect(geometry.scrollWidth).toBeGreaterThanOrEqual(geometry.clientWidth);
+      expect(geometry.cardWidth).toBeGreaterThanOrEqual(39);
+    }
+  });
+
+  test('wraps utility and foundation slots independently at narrow widths', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('./');
+    await page.getByRole('button', { name: /Games \(14\)/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+    const fourDeckGame = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
+    await fourDeckGame.scrollIntoViewIfNeeded();
+    await fourDeckGame.click();
+    const slots = page.locator('main > .board-scroll-region > div > section').first();
+    await expect(slots).toBeVisible();
+    const layout = await slots.evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      groups: Array.from(el.children).map((group) => ({
+        width: group.getBoundingClientRect().width,
+        height: group.getBoundingClientRect().height,
+      })),
+    }));
+    expect(layout.groups.length).toBe(2);
+    expect(layout.groups.every((group) => group.width <= layout.width + 1)).toBeTruthy();
+    expect(layout.groups.some((group) => group.height > 100)).toBeTruthy();
   });
 
 });

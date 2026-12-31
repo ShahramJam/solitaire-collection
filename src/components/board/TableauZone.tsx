@@ -52,7 +52,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
   };
 
   return (
-    <section className="flex items-start justify-center gap-2 sm:gap-2.5 flex-1">
+    <section className="flex w-max min-w-full flex-nowrap items-start justify-center gap-2 sm:gap-2.5">
       {tableauPiles.map((pile) => {
         const isValidDrop =
           isDraggingActive &&
@@ -79,7 +79,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
               paddingBottom: pile.cards.length > 1 ? `${totalStackOffset}px` : undefined,
             }}
             onClick={() => pile.cards.length === 0 && onEmptySlotClick(pile)}
-            className={`min-h-[340px] rounded-lg relative flex flex-col transition-all ${
+            className={`min-h-[340px] w-full min-w-0 shrink-0 rounded-lg relative flex flex-col transition-all ${
               isValidDrop
                 ? 'ring-2 ring-amber-400/90 bg-amber-400/10'
                 : isHintTarget

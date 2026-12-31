@@ -45,7 +45,9 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       fireEvent.click(screen.getByRole('button', { name: /Quadruple Klondike/i }));
 
       expect(screen.getByRole('heading', { name: 'Quadruple Klondike' })).toBeTruthy();
-      const tableauSection = container.querySelectorAll('main > section').item(1);
+      const boardSections = container.querySelectorAll('.board-scroll-region > div > section');
+      const tableauSection = boardSections.item(1);
+      expect(tableauSection).toBeTruthy();
       expect(tableauSection.children).toHaveLength(16);
 
       // Switch to Triple FreeCell (22 top slots split across 2 rows)
@@ -53,8 +55,11 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       fireEvent.click(screen.getByRole('button', { name: /Triple FreeCell/i }));
 
       expect(screen.getByRole('heading', { name: 'Triple FreeCell' })).toBeTruthy();
-      const topSection = container.querySelectorAll('main > section').item(0);
-      expect(topSection.className).toContain('flex-col');
+      const tripleFreeCellSections = container.querySelectorAll('.board-scroll-region > div > section');
+      const topSection = tripleFreeCellSections.item(0);
+      expect(topSection).toBeTruthy();
+      expect(topSection.className).toContain('flex-wrap');
+      expect(topSection.querySelectorAll(':scope > div')).toHaveLength(2);
     });
   }
 
