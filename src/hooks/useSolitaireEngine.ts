@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
-import { loadAllStats, recordGameWin, type StatsMap } from '../stats';
+import { loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
 import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
 import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
 import { cloneGameStateSnapshot } from '../utils/pileHelpers';
@@ -78,6 +78,7 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleNewGame = (game: GameDefinition = activeGame) => {
     hasRecordedWinRef.current = false;
+    setStats(recordGameStarted(game.id));
     setActiveGame(game);
     setGameState(game.setup());
     setHistory([]);
