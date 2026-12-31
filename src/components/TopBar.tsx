@@ -72,6 +72,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="min-w-0">
               <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-emerald-200/65">Solitaire Collection</p>
               <h1 className="truncate text-lg font-bold tracking-wide text-amber-100 sm:text-xl">{activeGame.title}</h1>
+              <p className="hidden text-[10px] text-emerald-100/55 sm:block">{activeGame.decks} {activeGame.decks === 1 ? 'Deck' : 'Decks'} • Royal Table Edition</p>
             </div>
           </div>
 
@@ -92,11 +93,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-xs sm:px-4">
             {bowlingCustom ? (
               <>
-                <span className="text-emerald-100/65">Frame <strong className="ml-1 text-amber-100">{Math.min(10, bowlingCustom.currentFrame)} / 10</strong></span>
+                <span className="text-emerald-100/65">Frame: <strong className="ml-1 text-amber-100">{Math.min(10, bowlingCustom.currentFrame)} / 10</strong></span>
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Ball <strong className="ml-1 text-amber-100">{bowlingCustom.currentBall}</strong></span>
+                <span className="text-emerald-100/65">Ball: <strong className="ml-1 text-amber-100">{bowlingCustom.currentBall}</strong></span>
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Score <strong className="ml-1 text-amber-200">{bowlingScore}</strong></span>
+                <span className="text-emerald-100/65">Score: <strong className="ml-1 text-amber-200">{bowlingScore}</strong></span>
               </>
             ) : (
               <>
