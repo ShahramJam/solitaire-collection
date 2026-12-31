@@ -62,7 +62,7 @@ export interface GameDefinition {
   rules?: GameRulesGuide;
   layoutMode: LayoutMode;
   maxColumns: number;
-  setup: () => GameState;
+  setup: (seed?: number) => GameState;
   canDrag: (state: GameState, pileId: string, cardIndex: number) => boolean;
   canDrop: (
     state: GameState,
@@ -104,18 +104,22 @@ export function createDeck(deckIndex: DeckIndex, faceUp = false): Card[] {
   return cards;
 }
 
-export function createMultiDeck(deckCount: 1 | 2 | 3 | 4, faceUp = false): Card[] {
+export function createMultiDeck(
+  deckCount: 1 | 2 | 3 | 4,
+  faceUp = false,
+  random: () => number = Math.random
+): Card[] {
   let all: Card[] = [];
   for (let d = 0; d < deckCount; d++) {
     all = all.concat(createDeck(d as DeckIndex, faceUp));
   }
-  return shuffleCards(all);
+  return shuffleCards(all, random);
 }
 
-export function shuffleCards<T>(items: T[]): T[] {
+export function shuffleCards<T>(items: T[], random: () => number = Math.random): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
