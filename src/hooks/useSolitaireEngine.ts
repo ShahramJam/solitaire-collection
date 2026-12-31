@@ -3,6 +3,7 @@ import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
 import { loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
+import { loadDailyChallengeProgress, recordDailyChallengeWin, type DailyChallengeProgress } from '../dailyChallenge';
 import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
 import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
 import { cloneGameStateSnapshot } from '../utils/pileHelpers';
@@ -18,6 +19,8 @@ export function useSolitaireEngine(isPaused: boolean) {
   const [dismissedStuckAtMove, setDismissedStuckAtMove] = useState<number | null>(null);
   const [autoCompleting, setAutoCompleting] = useState(false);
   const [stats, setStats] = useState<StatsMap>(() => loadAllStats());
+  const [dailyChallengeProgress, setDailyChallengeProgress] = useState<DailyChallengeProgress>(() => loadDailyChallengeProgress());
+  const activeDailyChallengeDateRef = useRef<string | null>(null);
   const hasRecordedWinRef = useRef(false);
 
   const isOutOfMoves = useMemo(
@@ -40,6 +43,9 @@ export function useSolitaireEngine(isPaused: boolean) {
     if (nextWon && !hasRecordedWinRef.current) {
       hasRecordedWinRef.current = true;
       setStats(recordGameWin(activeGame.id, elapsedSeconds, nextMoves));
+      if (activeDailyChallengeDateRef.current) {
+        setDailyChallengeProgress(recordDailyChallengeWin(activeDailyChallengeDateRef.current));
+      }
     }
     setHistory((prev) => [...prev, gameState]);
     setGameState({ ...candidate, moves: nextMoves, won: nextWon });
@@ -76,11 +82,12 @@ export function useSolitaireEngine(isPaused: boolean) {
     return () => window.clearInterval(timer);
   }, [gameState.won, isOutOfMoves, isPaused, activeGame]);
 
-  const handleNewGame = (game: GameDefinition = activeGame) => {
+  const handleNewGame = (game: GameDefinition = activeGame, seed?: number, dailyChallengeDate?: string) => {
     hasRecordedWinRef.current = false;
+    activeDailyChallengeDateRef.current = dailyChallengeDate ?? null;
     setStats(recordGameStarted(game.id));
     setActiveGame(game);
-    setGameState(game.setup());
+    setGameState(game.setup(seed));
     setHistory([]);
     setSelected(null);
     setElapsedSeconds(0);
@@ -118,6 +125,9 @@ export function useSolitaireEngine(isPaused: boolean) {
           custom?.frames.at(9)?.cumulativeScore ?? 0
         )
       );
+      if (activeDailyChallengeDateRef.current) {
+        setDailyChallengeProgress(recordDailyChallengeWin(activeDailyChallengeDateRef.current));
+      }
     }
     setHistory((prev) => [...prev, gameState]);
     setGameState(nextState);
@@ -169,6 +179,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     setAutoCompleting,
     stats,
     setStats,
+    dailyChallengeProgress,
     applyNewState,
     clearSelection: () => setSelected(null),
     handleNewGame,
