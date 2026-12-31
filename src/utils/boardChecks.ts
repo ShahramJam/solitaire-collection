@@ -31,7 +31,7 @@ function isAlternatingSequence(pile: Pile, startIndex: number): boolean {
 
 function isPointlessTableauShift(
   game: GameDefinition,
-  state: GameState,
+  _state: GameState,
   sourcePile: Pile,
   cardIndex: number,
   targetPile: Pile
