@@ -1,0 +1,40 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import { soundEngine } from '../audio';
+
+describe('collection lobby experience', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(soundEngine, 'playCardSlide').mockImplementation(() => {});
+    vi.spyOn(soundEngine, 'playCardSnap').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('switches between the searchable game collection and achievement cabinet', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+
+    expect(screen.getByRole('heading', { name: /Solitaire Collection Lobby/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Achievements/i }));
+    expect(screen.getByRole('heading', { name: /Your trophy cabinet/i })).toBeTruthy();
+    expect(screen.getByText('First Victory')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Games/i }));
+    fireEvent.click(screen.getByRole('button', { name: '2 decks' }));
+    expect(screen.getByRole('button', { name: /Spider Solitaire/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Klondike/i })).toBeNull();
+  });
+
+  it('filters game cards by search text', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Search solitaire games/i }), { target: { value: 'FreeCell' } });
+    expect(screen.getByRole('button', { name: /FreeCell/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Klondike/i })).toBeNull();
+  });
+});
