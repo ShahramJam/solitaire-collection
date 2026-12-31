@@ -125,4 +125,46 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     expect(labelBox!.width).toBeLessThanOrEqual(slotBox!.width + 1);
   });
 
+
+  test('keeps multi-deck boards usable in a contained horizontal scroller on phone and laptop widths', async ({ page }) => {
+    for (const viewport of [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1366, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('./');
+      await page.getByRole('button', { name: /Games \\(14\\)/i }).click();
+      const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+      const gameButton = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
+      await gameButton.scrollIntoViewIfNeeded();
+      await gameButton.click();
+      await expect(page.getByRole('heading', { name: 'Four-Deck Forty Thieves' })).toBeVisible();
+
+      const geometry = await page.evaluate(() => {
+        const scroller = document.querySelector('.board-scroll-region');
+        const tableau = document.querySelector('main > .board-scroll-region section:last-child');
+        const firstCard = tableau?.querySelector(':scope > div');
+        return {
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: document.documentElement.clientWidth,
+          scrollWidth: scroller?.scrollWidth ?? 0,
+          clientWidth: scroller?.clientWidth ?? 0,
+          cardWidth: firstCard?.getBoundingClientRect().width ?? 0,
+        };
+      });
+      expect(geometry.pageWidth).toBeLessThanOrEqual(geometry.viewportWidth);
+      expect(geometry.scrollWidth).toBeGreaterThanOrEqual(geometry.clientWidth);
+      expect(geometry.cardWidth).toBeGreaterThanOrEqual(39);
+    }
+  });
+
+  test('wraps utility and foundation slots independently at narrow widths', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('./');
+    const slots = page.locator('main > .board-scroll-region > div > section').first();
+    await expect(slots).toBeVisible();
+    const groups = await slots.locator(':scope > div').evaluateAll((els) =>
+      els.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
+    );
+    expect(groups.length).toBe(2);
+    expect(groups.every((group) => group.width <= slots.evaluate((el) => el.getBoundingClientRect().width))).toBeTruthy();
+  });
+
 });
