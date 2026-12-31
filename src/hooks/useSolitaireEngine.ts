@@ -88,6 +88,7 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleNewGame = (game: GameDefinition = activeGame, seed?: number, dailyChallengeDate?: string) => {
     hasRecordedWinRef.current = false;
+    activeSessionIdRef.current = startGameSession(game.id);
     activeDailyChallengeDateRef.current = dailyChallengeDate ?? null;
     setActiveDailyChallengeDate(dailyChallengeDate ?? null);
     setStats(recordGameStarted(game.id));
@@ -130,6 +131,11 @@ export function useSolitaireEngine(isPaused: boolean) {
           custom?.frames.at(9)?.cumulativeScore ?? 0
         )
       );
+      finishGameSession(activeSessionIdRef.current, {
+        elapsedSeconds,
+        moves: nextState.moves,
+        bowlingScore: custom?.frames.at(9)?.cumulativeScore ?? 0,
+      });
       if (activeDailyChallengeDateRef.current) {
         setDailyChallengeProgress(recordDailyChallengeWin(activeDailyChallengeDateRef.current));
       }
@@ -185,6 +191,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     stats,
     setStats,
     resetAllStats: () => {
+      activeSessionIdRef.current = null;
       setStats(clearAllStats());
       setDailyChallengeProgress(loadDailyChallengeProgress());
     },
