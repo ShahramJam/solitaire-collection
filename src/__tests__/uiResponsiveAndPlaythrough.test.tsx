@@ -50,7 +50,7 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     render(<App />);
     const showButton = screen.getByRole('button', { name: /Show moves/i });
     fireEvent.click(showButton);
-    expect(screen.getByRole('status').textContent).toMatch(/available move/i);
+    expect(screen.getAllByRole('status').some((status) => /available move/i.test(status.textContent || ''))).toBe(true);
     expect(screen.getByRole('button', { name: /Hide moves/i }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Hide moves/i }));
     expect(screen.queryByText(/Highlighted cards can move/i)).toBeNull();

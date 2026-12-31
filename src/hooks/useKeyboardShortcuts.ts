@@ -37,7 +37,7 @@ export function useKeyboardShortcuts({
       }
 
       if (anyModalOpen) return;
-      if (target?.closest('button, [role="button"], input, textarea, select, [contenteditable="true"]')) return;
+      if (target && typeof target.closest === 'function' && target.closest('button, [role="button"], input, textarea, select, [contenteditable="true"]')) return;
 
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
         if (canRedo) {
