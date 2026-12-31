@@ -15,6 +15,7 @@ interface TableauZoneProps {
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
   hintMove?: HintMove | null;
+  legalMoves?: HintMove[];
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
@@ -30,6 +31,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
   pointerDrag,
   hoverPileId,
   hintMove,
+  legalMoves = [],
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
@@ -60,6 +62,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
           pointerDrag &&
           activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
         const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
+        const isLegalTarget = !isDraggingActive && legalMoves.some((move) => move.targetPileId === pile.id);
 
         let totalStackOffset = 0;
         pile.cards.forEach((card, idx) => {
@@ -84,6 +87,8 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                 ? 'ring-2 ring-amber-400/90 bg-amber-400/10'
                 : isHintTarget
                 ? 'ring-2 ring-sky-300/95 bg-sky-400/15 shadow-[0_0_18px_rgba(125,211,252,0.45)]'
+                : isLegalTarget
+                ? 'ring-2 ring-emerald-300/80 bg-emerald-400/10'
                 : ''
             }`}
           >
@@ -103,6 +108,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                   !isDraggingActive &&
                   hintMove?.sourcePileId === pile.id &&
                   idx >= hintMove.cardIndex;
+                const isLegalSource = !isDraggingActive && legalMoves.some((move) => move.sourcePileId === pile.id && idx >= move.cardIndex);
 
                 return (
                   <div
@@ -111,7 +117,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                     className={`w-full touch-none select-none rounded-lg ${
                       idx === 0 ? 'relative' : 'absolute left-0 right-0'
                     } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
-                      isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : ''
+                      isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : isLegalSource ? 'ring-2 ring-emerald-300/90 shadow-[0_0_12px_rgba(110,231,183,0.35)]' : ''
                     }`}
                     style={{
                       top: idx === 0 ? undefined : `${cumulativeTop}px`,
