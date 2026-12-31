@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { soundEngine } from '../audio';
 import { ROSTER } from '../data/roster';
+import { CARD_WIDTH_CSS } from '../components/board/cardSizing';
 
 const VIEWPORTS = Array.of(
   { name: 'Mobile Portrait (iPhone)', width: 375, height: 812 },
@@ -18,6 +19,37 @@ function setViewportSize(width: number, height: number) {
 }
 
 describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
+  it('shows the FreeCell daily challenge only while FreeCell is active', () => {
+    setViewportSize(1366, 768);
+    const { container } = render(<App />);
+    expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^FreeCell/i }));
+    expect(screen.getByRole('heading', { name: 'Daily Challenge' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Klondike/i }));
+    expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
+    expect(container.querySelector('.daily-challenge-banner')).toBeNull();
+  });
+
+  it('uses the same fixed card width for utility, foundation, tableau and Bowling slots', () => {
+    setViewportSize(1366, 768);
+    const { container } = render(<App />);
+    const utility = container.querySelector('.card-slot--utility') as HTMLElement;
+    const foundation = container.querySelector('.card-slot--foundation') as HTMLElement;
+    const tableau = container.querySelector('.board-scroll-region > div > section:nth-child(2) > div') as HTMLElement;
+    expect(utility.style.width).toBe(CARD_WIDTH_CSS);
+    expect(foundation.style.width).toBe(CARD_WIDTH_CSS);
+    expect(tableau.style.width).toBe(CARD_WIDTH_CSS);
+
+    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Bowling Solitaire/i }));
+    const bowlingSlot = container.querySelector('main [style*="clamp"]') as HTMLElement;
+    expect(bowlingSlot?.style.width).toBe(CARD_WIDTH_CSS);
+  });
+
   beforeEach(() => {
     localStorage.clear();
     vi.spyOn(soundEngine, 'playCardSlide').mockImplementation(() => {});
