@@ -32,6 +32,8 @@ describe('local collection progress and achievements', () => {
     expect(stats.klondike.bestTimeSeconds).toBe(150);
     expect(stats.klondike.fewestMoves).toBe(70);
     expect(getAchievementProgress(stats).find((item) => item.id === 'three-variants')?.unlocked).toBe(true);
+    expect(getAchievementProgress(stats).find((item) => item.id === 'five-variants')?.unlocked).toBe(false);
+    expect(getCollectionSummary(stats).winRatePercent).toBe(100);
     expect(getCollectionSummary(stats)).toMatchObject({ totalWins: 4, gamesWon: 3, unlockedAchievements: 2 });
   });
 
