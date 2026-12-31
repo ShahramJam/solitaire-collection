@@ -6,7 +6,7 @@ import { clearAllStats, loadAllStats, recordGameStarted, recordGameWin, type Sta
 import { finishGameSession, startGameSession } from '../gameHistory';
 import { loadDailyChallengeProgress, recordDailyChallengeWin, type DailyChallengeProgress } from '../dailyChallenge';
 import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
-import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
+import { checkCanAutoComplete, checkHasAnyMoves, findSafeFoundationMove } from '../utils/boardChecks';
 import { cloneGameStateSnapshot } from '../utils/pileHelpers';
 
 type MoveResultWithCustom = MoveResult & { custom?: Record<string, unknown> };
@@ -20,6 +20,7 @@ export function useSolitaireEngine(isPaused: boolean) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [dismissedStuckAtMove, setDismissedStuckAtMove] = useState<number | null>(null);
   const [autoCompleting, setAutoCompleting] = useState(false);
+  const [autoFoundationEnabled, setAutoFoundationEnabled] = useState(false);
   const [stats, setStats] = useState<StatsMap>(() => loadAllStats());
   const [dailyChallengeProgress, setDailyChallengeProgress] = useState<DailyChallengeProgress>(() => loadDailyChallengeProgress());
   const [activeDailyChallengeDate, setActiveDailyChallengeDate] = useState<string | null>(null);
@@ -83,6 +84,18 @@ export function useSolitaireEngine(isPaused: boolean) {
   }, [autoCompleting, gameState, activeGame]);
 
   useEffect(() => {
+    if (!autoFoundationEnabled || autoCompleting || gameState.won || isPaused) return;
+    const timer = window.setTimeout(() => {
+      const move = findSafeFoundationMove(activeGame, gameState);
+      if (!move) { setAutoFoundationEnabled(false); return; }
+      const result = activeGame.onDrop(gameState, move.sourcePileId, move.cardIndex, move.targetPileId) as MoveResultWithCustom;
+      if (result.moved) applyNewState(result.piles, result.custom);
+      else setAutoFoundationEnabled(false);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [autoFoundationEnabled, autoCompleting, gameState, activeGame, isPaused]);
+
+  useEffect(() => {
     if (gameState.won || isOutOfMoves || isPaused) return;
     const timer = window.setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
@@ -102,6 +115,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     setElapsedSeconds(0);
     setDismissedStuckAtMove(null);
     setAutoCompleting(false);
+    setAutoFoundationEnabled(false);
     soundEngine.playCardSlide();
   };
 
@@ -205,6 +219,8 @@ export function useSolitaireEngine(isPaused: boolean) {
     canAutoComplete,
     autoCompleting,
     setAutoCompleting,
+    autoFoundationEnabled,
+    setAutoFoundationEnabled,
     stats,
     setStats,
     resetAllStats: () => {
