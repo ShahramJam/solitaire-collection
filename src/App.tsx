@@ -20,6 +20,7 @@ import { useSolitaireEngine } from './hooks/useSolitaireEngine';
 import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
 import type { GameDefinition } from './types';
 import { findNextHintMove, type HintMove } from './utils/boardChecks';
+import { explainHintMove } from './utils/hintExplanations';
 
 function loadFeltThemeId(): FeltThemeId {
   const saved = localStorage.getItem('solitaire-felt');
@@ -58,9 +59,11 @@ export function App() {
 
   useEffect(() => {
     if (!hintMove) return;
-    const t = window.setTimeout(() => setHintMove(null), 1500);
+    const t = window.setTimeout(() => setHintMove(null), 4500);
     return () => window.clearTimeout(t);
   }, [hintMove]);
+
+  const hintExplanation = hintMove ? explainHintMove(engine.activeGame, engine.gameState, hintMove) : '';
 
   const handleHint = () => {
     const hint = findNextHintMove(engine.activeGame, engine.gameState);
@@ -222,6 +225,19 @@ export function App() {
           />
         )}
       </main>
+
+      {hintMove && (
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-30 w-[min(92vw,460px)] -translate-x-1/2" role="status" aria-live="polite">
+          <div className="hint-explanation pointer-events-auto flex items-start gap-3 rounded-xl border border-amber-200/30 bg-[#062d23]/95 px-4 py-3 shadow-2xl backdrop-blur-xl">
+            <span className="mt-0.5 text-xl" aria-hidden="true">💡</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200/75">Suggested move</p>
+              <p className="mt-1 text-sm leading-relaxed text-emerald-50">{hintExplanation}</p>
+            </div>
+            <button type="button" onClick={() => setHintMove(null)} aria-label="Dismiss hint" className="rounded-md px-2 py-1 text-lg leading-none text-emerald-100/65 hover:bg-white/10 hover:text-white">×</button>
+          </div>
+        </div>
+      )}
 
       {isDraggingActive && drag.pointerDrag && (
         <div
