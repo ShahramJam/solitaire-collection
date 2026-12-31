@@ -202,7 +202,13 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                       <div className="absolute -right-5 -top-7 text-7xl text-white/[0.025] transition group-hover:text-amber-100/[0.07]" aria-hidden="true">
                         {entry.decks === 1 ? '♠' : entry.decks === 2 ? '♥' : entry.decks === 3 ? '♦' : '♣'}
                       </div>
-                      <div className="relative">
+                      <button
+                        type="button"
+                        disabled={!playable}
+                        onClick={() => entry.game && onSelectGame(entry.game)}
+                        aria-label={entry.title}
+                        className="relative w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-200 disabled:cursor-not-allowed"
+                      >
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <span className="rounded-md border border-amber-200/15 bg-amber-200/[0.07] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-100/75">{entry.decks} {entry.decks === 1 ? 'deck' : 'decks'}</span>
                           {isCurrent ? (
@@ -213,7 +219,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         </div>
                         <h3 id={`game-title-${entry.id}`} className="text-base font-bold text-amber-100">{entry.title}</h3>
                         <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-emerald-100/55">{entry.description}</p>
-                      </div>
+                      </button>
                       <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[10px]">
                         <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'Win' : 'Wins'}</span>
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
@@ -225,11 +231,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                           className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">
                           {favoriteGameIds.includes(entry.id) ? '★' : '☆'}
                         </button>
-                        <button type="button" disabled={!playable} onClick={() => entry.game && onSelectGame(entry.game)}
-                          aria-label={entry.title}
-                          className="rounded-md px-2 py-1 font-bold text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:text-slate-400">
-                          {playable ? 'Play →' : 'Soon'}
-                        </button>
+                        <span className="font-bold text-amber-200">{playable ? 'Play →' : 'Soon'}</span>
                       </div>
                     </div>
                   );
