@@ -65,12 +65,12 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       setViewportSize(vp.width, vp.height);
       const { container } = render(<App />);
 
-      expect(screen.getByRole('button', { name: /Games \\(14\\)/i })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Games (14)' })).toBeTruthy();
       expect(screen.getByRole('button', { name: /Rules/i })).toBeTruthy();
       expect(screen.getByRole('button', { name: /Themes/i })).toBeTruthy();
       expect(screen.getByRole('button', { name: /New Deal/i })).toBeTruthy();
 
-      fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
       fireEvent.click(screen.getByRole('button', { name: /Quadruple Klondike/i }));
 
       expect(screen.getByRole('heading', { name: 'Quadruple Klondike' })).toBeTruthy();
@@ -79,7 +79,7 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       expect(tableauSection).toBeTruthy();
       expect(tableauSection.children).toHaveLength(16);
 
-      fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
       fireEvent.click(screen.getByRole('button', { name: /Triple FreeCell/i }));
 
       expect(screen.getByRole('heading', { name: 'Triple FreeCell' })).toBeTruthy();
@@ -96,7 +96,7 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       setViewportSize(1440, 900);
       const { container } = render(<App />);
 
-      fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
       const escapedTitle = entry.title.replace(/[()]/g, '\\\\$&');
       const targetBtn = screen.getAllByRole('button', { name: new RegExp(escapedTitle, 'i') }).at(0)!;
       fireEvent.click(targetBtn);
