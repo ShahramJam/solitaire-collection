@@ -33,11 +33,11 @@ describe('collection lobby experience', () => {
   it('shows recent sessions in the lobby history tab', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /New Deal/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Games \\(14\\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('tab', { name: /History/i }));
 
     expect(screen.getByRole('heading', { name: /Recent games/i })).toBeTruthy();
-    expect(screen.getByText('Klondike')).toBeTruthy();
+    expect(screen.getAllByText('Klondike').length).toBeGreaterThan(1);
     expect(screen.getByText('In progress')).toBeTruthy();
   });
 
