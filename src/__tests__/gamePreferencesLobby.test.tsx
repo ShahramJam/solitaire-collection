@@ -18,10 +18,10 @@ describe('personal game collection', () => {
   it('lets players favorite games and filter the lobby to favorites', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Klondike to favorites' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }));
     fireEvent.click(screen.getByRole('button', { name: '★ Favorites' }));
-    expect(screen.getByRole('button', { name: 'Play Klondike' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Play FreeCell' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Klondike' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'FreeCell' })).toBeNull();
   });
 
   it('records a played game in the recently played filter', () => {
