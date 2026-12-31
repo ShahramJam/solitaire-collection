@@ -16,7 +16,6 @@ import { getDailyChallengeDate, getDailyChallengeSeed } from './dailyChallenge';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
-import { clearAllStats } from './stats';
 import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
 import type { GameDefinition } from './types';
 import { findNextHintMove, type HintMove } from './utils/boardChecks';
@@ -288,7 +287,7 @@ export function App() {
         activeGameId={engine.activeGame.id}
         stats={engine.stats}
         onSelectGame={selectAndStartGame}
-        onResetStats={() => engine.setStats(clearAllStats())}
+        onResetStats={engine.resetAllStats}
         onClose={() => setLobbyOpen(false)}
       />
     </div>
