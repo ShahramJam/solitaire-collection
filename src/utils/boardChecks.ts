@@ -192,6 +192,35 @@ export function findAvailableMoves(game: GameDefinition, state: GameState): Hint
   return moves;
 }
 /**
+ * Rank legal moves by practical recovery value. This is guidance, not a
+ * solvability proof: uncovering hidden cards and opening columns are preferred
+ * over routine transfers, while foundation and stock actions remain useful.
+ */
+export function findBestHintMove(game: GameDefinition, state: GameState): HintMove | null {
+  const moves = findAvailableMoves(game, state);
+  if (moves.length === 0) return null;
+
+  const score = (move: HintMove): number => {
+    const source = state.piles.find((pile) => pile.id === move.sourcePileId);
+    const target = state.piles.find((pile) => pile.id === move.targetPileId);
+    const card = source?.cards[move.cardIndex];
+    if (!source || !target || !card) return -1000;
+    if (source.type === 'stock') return 35;
+    if (target.type === 'foundation') return 75;
+    const uncoversHidden = source.type === 'tableau' && move.cardIndex > 0 && !source.cards[move.cardIndex - 1].faceUp;
+    if (uncoversHidden) return 100;
+    if (target.type === 'tableau' && target.cards.length === 0) return 65;
+    if (target.type === 'freecell' || target.type === 'reserve' || target.type === 'pin') return 45;
+    if (game.id.includes('spider') && target.type === 'tableau') {
+      const top = target.cards.at(-1);
+      return top?.suit === card.suit ? 60 : 30;
+    }
+    return 25;
+  };
+  return moves.reduce((best, move) => score(move) > score(best) ? move : best, moves[0]);
+}
+
+/**
  * Conservative foundation automation: rank-one cards are always safe; higher
  * cards wait until both opposite-colour foundations have reached rank - 1.
  */
