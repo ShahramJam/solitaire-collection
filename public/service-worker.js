@@ -3,7 +3,7 @@ const APP_SCOPE = new URL('./', self.location.href).pathname;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll([APP_SCOPE, APP_SCOPE + 'manifest.webmanifest']))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll([APP_SCOPE, APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'app-icon.svg']))
   );
   self.skipWaiting();
 });
