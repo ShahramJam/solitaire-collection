@@ -19,7 +19,7 @@ import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
 import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
 import type { GameDefinition } from './types';
-import { findNextHintMove, type HintMove } from './utils/boardChecks';
+import { findAvailableMoves, findNextHintMove, type HintMove } from './utils/boardChecks';
 import { explainHintMove } from './utils/hintExplanations';
 
 function loadFeltThemeId(): FeltThemeId {
@@ -40,6 +40,7 @@ export function App() {
   const [sfxOn, setSfxOn] = useState(true);
   const [muted, setMuted] = useState(false);
   const [hintMove, setHintMove] = useState<HintMove | null>(null);
+  const [showLegalMoves, setShowLegalMoves] = useState(false);
   const [gamePreferences, setGamePreferences] = useState<GamePreferences>(() => loadGamePreferences());
 
   const [feltThemeId, setFeltThemeId] = useState<FeltThemeId>(loadFeltThemeId);
@@ -64,6 +65,7 @@ export function App() {
   }, [hintMove]);
 
   const hintExplanation = hintMove ? explainHintMove(engine.activeGame, engine.gameState, hintMove) : '';
+  const legalMoves = showLegalMoves ? findAvailableMoves(engine.activeGame, engine.gameState) : [];
 
   const handleHint = () => {
     const hint = findNextHintMove(engine.activeGame, engine.gameState);
@@ -120,6 +122,7 @@ export function App() {
     engine.handleNewGame(game);
     drag.resetDrag();
     setHintMove(null);
+    setShowLegalMoves(false);
     setLobbyOpen(false);
     setRulesOpen(false);
     setThemesOpen(false);
@@ -160,6 +163,9 @@ export function App() {
         canUndo={engine.history.length > 0}
         canRedo={engine.canRedo}
         canHint={engine.activeGame.layoutMode !== 'pyramid'}
+        canShowMoves={engine.activeGame.layoutMode !== 'pyramid' && !engine.gameState.won}
+        showingMoves={showLegalMoves}
+        onToggleMoves={() => { setShowLegalMoves((value) => !value); setHintMove(null); }}
         canAutoComplete={engine.canAutoComplete}
         autoCompleting={engine.autoCompleting}
         musicOn={musicOn}
@@ -231,6 +237,7 @@ export function App() {
             }
             hoverPileId={drag.hoverPileId}
             hintMove={hintMove}
+            legalMoves={legalMoves}
             pileRefs={drag.pileRefs}
             onCardPointerDown={drag.handleCardPointerDown}
             onEmptySlotClick={engine.handleEmptySlotClick}
