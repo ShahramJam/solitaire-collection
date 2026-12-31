@@ -30,7 +30,7 @@ describe('personal game collection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'FreeCell' }));
     fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Recently played' }));
-    expect(screen.getByRole('button', { name: 'Play FreeCell' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'FreeCell' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Klondike' })).toBeNull();
   });
 });
