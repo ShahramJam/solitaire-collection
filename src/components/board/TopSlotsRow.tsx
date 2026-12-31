@@ -95,10 +95,10 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         {topCard ? (
           <div
             onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
-            role="button" tabIndex={topCard.faceUp ? 0 : -1} aria-disabled={!topCard.faceUp}
+            role={pile.type === 'foundation' ? undefined : "button"} tabIndex={topCard.faceUp && pile.type !== 'foundation' ? 0 : -1} aria-disabled={!topCard.faceUp || pile.type === 'foundation'}
             aria-pressed={selected?.pileId === pile.id && selected.cardIndex === topIdx}
             aria-label={`${topCard.faceUp ? 'Select' : 'Hidden'} ${rankLabel(topCard.rank)} of ${topCard.suit} from ${pile.type} pile`}
-            onKeyDown={(event) => { if (topCard.faceUp && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onCardKeyboard(pile, topIdx, false); } }}
+            onKeyDown={(event) => { if (pile.type !== 'foundation' && topCard.faceUp && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onCardKeyboard(pile, topIdx, false); } }}
             className={`w-full touch-none select-none relative z-10 rounded-lg ${
               isBeingDragged ? 'opacity-0' : 'opacity-100'
             } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : isLegalSource ? 'ring-2 ring-emerald-300/90 shadow-[0_0_12px_rgba(110,231,183,0.35)]' : ''}`}
