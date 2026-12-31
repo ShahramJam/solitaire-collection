@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { loadGamePreferences, recordRecentGame, toggleFavoriteGame, type GamePreferences } from './gamePreferences';
 import { soundEngine } from './audio';
 import { ColumnBoard } from './components/board/ColumnBoard';
 import { BowlingBoard } from './components/bowling/BowlingBoard';
@@ -38,6 +39,7 @@ export function App() {
   const [sfxOn, setSfxOn] = useState(true);
   const [muted, setMuted] = useState(false);
   const [hintMove, setHintMove] = useState<HintMove | null>(null);
+  const [gamePreferences, setGamePreferences] = useState<GamePreferences>(() => loadGamePreferences());
 
   const [feltThemeId, setFeltThemeId] = useState<FeltThemeId>(loadFeltThemeId);
   const [cardBackId, setCardBackId] = useState<CardBackId>(loadCardBackId);
@@ -105,6 +107,7 @@ export function App() {
   };
 
   const selectAndStartGame = (game: GameDefinition) => {
+    setGamePreferences(recordRecentGame(game.id));
     engine.handleNewGame(game);
     drag.resetDrag();
     setHintMove(null);
@@ -114,6 +117,7 @@ export function App() {
   };
 
   const startDailyChallenge = () => {
+    setGamePreferences(recordRecentGame(freecellGame.id));
     engine.handleNewGame(freecellGame, getDailyChallengeSeed(dailyChallengeDate), dailyChallengeDate);
     drag.resetDrag();
     setHintMove(null);
@@ -288,6 +292,9 @@ export function App() {
         stats={engine.stats}
         onSelectGame={selectAndStartGame}
         onResetStats={engine.resetAllStats}
+        favoriteGameIds={gamePreferences.favoriteGameIds}
+        recentGameIds={gamePreferences.recentGameIds}
+        onToggleFavorite={(gameId) => setGamePreferences(toggleFavoriteGame(gameId))}
         onClose={() => setLobbyOpen(false)}
       />
     </div>
