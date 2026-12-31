@@ -86,7 +86,7 @@ test.describe('Royal Solitaire Collection — Real Browser E2E', () => {
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth
       );
-      expect(overflow).toBe(false);
+      expect(overflow).toBe(false) ;
     }
 
   });
