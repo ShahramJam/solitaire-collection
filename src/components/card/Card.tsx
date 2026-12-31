@@ -41,7 +41,7 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
             background: `linear-gradient(135deg, ${back.primary} 0%, ${back.secondary} 50%, ${back.primary} 100%)`,
             boxShadow: `0 2px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 2px ${back.border}`,
           }}
-          className="w-full aspect-[2.5/3.5] rounded-lg p-1.5 cursor-pointer transition-transform duration-150"
+          className="playing-card-face-down w-full aspect-[2.5/3.5] rounded-lg p-1.5 cursor-pointer transition-transform duration-150"
         >
           <div
             style={{ borderColor: `${back.accent}99` }}
@@ -71,7 +71,7 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
         onClick={onClick}
         onDoubleClick={onDoubleClick}
         style={style}
-        className={`w-full aspect-[2.5/3.5] rounded-lg ivory-card relative flex flex-col justify-between p-1.5 select-none transition-transform duration-150 ${colorClass} ${
+        className={`playing-card-face-up w-full aspect-[2.5/3.5] rounded-lg ivory-card relative flex flex-col justify-between p-1.5 select-none transition-transform duration-150 ${colorClass} ${
           draggable ? 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5' : 'cursor-pointer'
         } ${selected ? 'ring-2 ring-amber-400 -translate-y-1.5 shadow-xl' : ''}`}
       >
