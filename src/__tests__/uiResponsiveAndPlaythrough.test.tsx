@@ -97,7 +97,7 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
       const { container } = render(<App />);
 
       fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
-      const escapedTitle = entry.title.replace(/[()]/g, '\\\\$&');
+      const escapedTitle = entry.title.replace(/[()]/g, '\\$&');
       const targetBtn = screen.getAllByRole('button', { name: new RegExp(escapedTitle, 'i') }).at(0)!;
       fireEvent.click(targetBtn);
 
