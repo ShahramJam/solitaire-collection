@@ -34,7 +34,7 @@ describe('collection lobby experience', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
     fireEvent.change(screen.getByRole('textbox', { name: /Search solitaire games/i }), { target: { value: 'FreeCell' } });
-    expect(screen.getByRole('button', { name: 'FreeCell', exact: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^FreeCell$/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Klondike/i })).toBeNull();
   });
 });
