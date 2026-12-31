@@ -195,7 +195,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <div><p className="text-emerald-100/40">Played</p><p className="mt-0.5 font-bold tabular-nums text-amber-100/80">{deals}</p></div>
                         <div><p className="text-emerald-100/40">Win rate</p><p className="mt-0.5 font-bold tabular-nums text-amber-100/80">{winRate}%</p></div>
                         <div><p className="text-emerald-100/40">{entry.id === 'bowling' ? 'Best score' : 'Best time'}</p><p className="mt-0.5 font-mono font-bold text-amber-100/80">{entry.id === 'bowling' ? (gameStat?.bestBowlingScore ?? '—') : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</p></div>
-                        <div className="col-span-2 flex items-center text-emerald-100/50">{wins} {wins === 1 ? 'victory' : 'victories'} · {entry.id === 'bowling' ? '10-frame score' : `Best ${gameStat?.fewestMoves ?? '—'} moves`}</div>
+                        <div className="col-span-2 flex items-center text-emerald-100/50">{wins} {wins === 1 ? 'Win' : 'Wins'} · {entry.id === 'bowling' ? '10-frame score' : `Best ${gameStat?.fewestMoves ?? '—'} moves`}</div>
                         <div className="flex justify-end gap-2">
                           <button type="button" disabled={!playable} onClick={() => onToggleFavorite(entry.id)} aria-label={favoriteGameIds.includes(entry.id) ? 'Remove from favorites' : 'Add to favorites'} aria-describedby={`game-title-${entry.id}`} aria-pressed={favoriteGameIds.includes(entry.id)}
                             className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">{favoriteGameIds.includes(entry.id) ? '★' : '☆'}</button>
