@@ -13,6 +13,8 @@ interface TopBarProps {
   canUndo: boolean;
   canRedo: boolean;
   canHint: boolean;
+  canShowMoves: boolean;
+  showingMoves: boolean;
   canAutoComplete: boolean;
   autoCompleting: boolean;
   musicOn: boolean;
@@ -22,6 +24,7 @@ interface TopBarProps {
   onOpenRules: () => void;
   onOpenThemes: () => void;
   onHint: () => void;
+  onToggleMoves: () => void;
   onAutoComplete: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -44,6 +47,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   canUndo,
   canRedo,
   canHint,
+  canShowMoves,
+  showingMoves,
   canAutoComplete,
   autoCompleting,
   musicOn,
@@ -53,6 +58,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenRules,
   onOpenThemes,
   onHint,
+  onToggleMoves,
   onAutoComplete,
   onUndo,
   onRedo,
@@ -123,6 +129,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             {canAutoComplete && !autoCompleting && (
               <button onClick={onAutoComplete} title="Auto-complete solved board (Space)" className={utilityButton + ' border-amber-200/60 bg-gradient-to-r from-amber-300 to-yellow-500 text-emerald-950 shadow-lg shadow-amber-950/20 hover:brightness-110'}>
                 ✨ Auto-complete
+              </button>
+            )}
+            {canShowMoves && (
+              <button onClick={onToggleMoves} aria-pressed={showingMoves} title="Highlight every available legal move" className={utilityButton + (showingMoves ? ' border-amber-200/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-50 hover:bg-white/10')}>
+                {showingMoves ? '✕ Hide moves' : '♧ Show moves'}
               </button>
             )}
             {canHint && (

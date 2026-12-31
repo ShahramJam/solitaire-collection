@@ -14,6 +14,7 @@ interface WrappingRowBoardProps {
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
   hintMove?: HintMove | null;
+  legalMoves?: HintMove[];
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
 }
@@ -26,6 +27,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
   pointerDrag,
   hoverPileId,
   hintMove,
+  legalMoves = [],
   pileRefs,
   onCardPointerDown,
 }) => {
@@ -59,6 +61,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
           const isHoveredDrop = isDraggingActive && hoverPileId === pile.id && isValidTarget;
           const isHintSource = !isDraggingActive && hintMove?.sourcePileId === pile.id;
           const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
+          const isLegalMove = !isDraggingActive && legalMoves.some((move) => move.sourcePileId === pile.id || move.targetPileId === pile.id);
 
           return (
             <div
@@ -76,6 +79,8 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
                   ? 'ring-2 ring-sky-300 bg-sky-400/15 shadow-[0_0_16px_rgba(125,211,252,0.55)]'
                   : isHintSource
                   ? 'ring-2 ring-sky-200 shadow-[0_0_14px_rgba(186,230,253,0.6)]'
+                  : isLegalMove
+                  ? 'ring-2 ring-emerald-300/90 shadow-[0_0_12px_rgba(110,231,183,0.35)]'
                   : ''
               }`}
             >

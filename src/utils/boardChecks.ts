@@ -165,6 +165,32 @@ export function findNextHintMove(game: GameDefinition, state: GameState): HintMo
   return null;
 }
 
+export function findAvailableMoves(game: GameDefinition, state: GameState): HintMove[] {
+  if (state.won || game.layoutMode === 'pyramid') return [];
+  const moves: HintMove[] = [];
+  for (const sourcePile of state.piles) {
+    if (sourcePile.type === 'foundation') continue;
+    for (let cardIndex = 0; cardIndex < sourcePile.cards.length; cardIndex++) {
+      if (!game.canDrag(state, sourcePile.id, cardIndex)) continue;
+      for (const targetPile of state.piles) {
+        if (sourcePile.id === targetPile.id) continue;
+        if (isPointlessTableauShift(game, state, sourcePile, cardIndex, targetPile)) continue;
+        if (game.canDrop(state, sourcePile.id, cardIndex, targetPile.id)) {
+          moves.push({ sourcePileId: sourcePile.id, cardIndex, targetPileId: targetPile.id });
+        }
+      }
+    }
+  }
+  for (const stock of state.piles.filter((pile) => pile.type === 'stock')) {
+    const topIndex = stock.cards.length - 1;
+    if (topIndex >= 0 && game.onCardClick(state, stock.id, topIndex, false).moved) {
+      moves.push({ sourcePileId: stock.id, cardIndex: topIndex, targetPileId: stock.id });
+    } else if (topIndex < 0 && game.onEmptyPileClick?.(state, stock.id).moved) {
+      moves.push({ sourcePileId: stock.id, cardIndex: 0, targetPileId: stock.id });
+    }
+  }
+  return moves;
+}
 export function checkHasAnyMoves(game: GameDefinition, state: GameState): boolean {
   if (state.won || game.layoutMode === 'pyramid') return true;
   if (findNextHintMove(game, state) !== null) return true;

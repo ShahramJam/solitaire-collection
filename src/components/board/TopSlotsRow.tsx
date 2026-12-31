@@ -15,6 +15,7 @@ interface TopSlotsRowProps {
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
   hintMove?: HintMove | null;
+  legalMoves?: HintMove[];
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
@@ -29,6 +30,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
   pointerDrag,
   hoverPileId,
   hintMove,
+  legalMoves = [],
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
@@ -48,11 +50,13 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
       pointerDrag &&
       activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
     const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
+    const isLegalTarget = !isDraggingActive && legalMoves.some((move) => move.targetPileId === pile.id);
     const isHintSource =
       !isDraggingActive &&
       hintMove?.sourcePileId === pile.id &&
       topIdx >= 0 &&
       topIdx >= hintMove.cardIndex;
+    const isLegalSource = !isDraggingActive && legalMoves.some((move) => move.sourcePileId === pile.id && move.cardIndex === topIdx);
     const isBeingDragged =
       isDraggingActive && pointerDrag?.pileId === pile.id && pointerDrag.cardIndex === topIdx;
     const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards.at(topIdx - 1) : null;
@@ -69,7 +73,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         className={`card-slot ${
           isFoundation ? 'card-slot--foundation' : 'card-slot--utility'
         } ${isValidDrop ? 'card-slot--valid-drop' : ''} ${
-          isHintTarget ? 'ring-2 ring-sky-300 bg-sky-400/15 shadow-[0_0_16px_rgba(125,211,252,0.5)]' : ''
+          isHintTarget ? 'ring-2 ring-sky-300 bg-sky-400/15 shadow-[0_0_16px_rgba(125,211,252,0.5)]' : isLegalTarget ? 'ring-2 ring-emerald-300/80 bg-emerald-400/10' : ''
         } ${!topCard && canRedeal ? 'card-slot--redeal' : ''}`}
       >
         {revealedCard && (
@@ -82,7 +86,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
             onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
             className={`w-full touch-none select-none relative z-10 rounded-lg ${
               isBeingDragged ? 'opacity-0' : 'opacity-100'
-            } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : ''}`}
+            } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : isLegalSource ? 'ring-2 ring-emerald-300/90 shadow-[0_0_12px_rgba(110,231,183,0.35)]' : ''}`}
           >
             <PlayingCard
               card={topCard}
