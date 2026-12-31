@@ -5,6 +5,7 @@ import type { HintMove } from '../../utils/boardChecks';
 import { TableauZone } from './TableauZone';
 import { TopSlotsRow } from './TopSlotsRow';
 import { WrappingRowBoard } from './WrappingRowBoard';
+import { getCardWidthStyle } from './cardSizing';
 
 export interface ActiveDragInfo {
   pileId: string;
@@ -31,11 +32,8 @@ export const ColumnBoard: React.FC<ColumnBoardProps> = (props) => {
     return <WrappingRowBoard {...props} />;
   }
 
-  const cardWidthStyle: React.CSSProperties = {
-    width: `clamp(40px, calc((min(94vw, 1710px) - ${(props.colCount - 1) * 8}px) / ${props.colCount}), 126px)`,
-    flex: '0 0 auto',
-  };
-  const boardMinWidth = `max(100%, calc(${props.colCount} * 40px + ${(props.colCount - 1) * 8}px))`;
+  const cardWidthStyle = getCardWidthStyle();
+  const boardMinWidth = `max(100%, calc(${props.colCount} * 52px + ${(props.colCount - 1) * 8}px))`;
 
   return (
     <div className="board-scroll-region w-full min-w-0 overflow-x-auto overscroll-x-contain pb-2">
