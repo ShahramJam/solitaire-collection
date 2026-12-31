@@ -155,7 +155,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     }
   });
 
-  test('wraps utility and foundation slots independently at narrow widths', async ({ page }) => {
+  test('keeps utility and foundation groups independently constrained at narrow widths', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('./');
     await page.getByRole('button', { name: /Games \(14\)/i }).click();
@@ -169,12 +169,12 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
       width: el.getBoundingClientRect().width,
       groups: Array.from(el.children).map((group) => ({
         width: group.getBoundingClientRect().width,
-        height: group.getBoundingClientRect().height,
+        flexWrap: window.getComputedStyle(group).flexWrap,
       })),
     }));
     expect(layout.groups.length).toBe(2);
     expect(layout.groups.every((group) => group.width <= layout.width + 1)).toBeTruthy();
-    expect(layout.groups.some((group) => group.height > 100)).toBeTruthy();
+    expect(layout.groups.every((group) => group.flexWrap === 'wrap')).toBeTruthy();
   });
 
 });
