@@ -156,6 +156,7 @@ export function useSolitaireEngine(isPaused: boolean) {
       }
     }
     setHistory((prev) => [...prev, gameState]);
+    setRedoHistory([]);
     setGameState(nextState);
     soundEngine.playCardSlide();
   };
