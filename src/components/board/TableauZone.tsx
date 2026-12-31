@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
+import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
 import type { ActiveDragInfo } from './ColumnBoard';
 
@@ -13,6 +14,7 @@ interface TableauZoneProps {
   selected: { pileId: string; cardIndex: number } | null;
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
+  hintMove?: HintMove | null;
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
@@ -27,6 +29,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
   selected,
   pointerDrag,
   hoverPileId,
+  hintMove,
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
@@ -56,6 +59,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
           hoverPileId === pile.id &&
           pointerDrag &&
           activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
+        const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
 
         let totalStackOffset = 0;
         pile.cards.forEach((card, idx) => {
@@ -76,7 +80,11 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
             }}
             onClick={() => pile.cards.length === 0 && onEmptySlotClick(pile)}
             className={`min-h-[340px] rounded-lg relative flex flex-col transition-all ${
-              isValidDrop ? 'ring-2 ring-amber-400/90 bg-amber-400/10' : ''
+              isValidDrop
+                ? 'ring-2 ring-amber-400/90 bg-amber-400/10'
+                : isHintTarget
+                ? 'ring-2 ring-sky-300/95 bg-sky-400/15 shadow-[0_0_18px_rgba(125,211,252,0.45)]'
+                : ''
             }`}
           >
             {pile.cards.length === 0 ? (
@@ -91,14 +99,20 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                   isDraggingActive &&
                   pointerDrag?.pileId === pile.id &&
                   idx >= pointerDrag.cardIndex;
+                const isHintSource =
+                  !isDraggingActive &&
+                  hintMove?.sourcePileId === pile.id &&
+                  idx >= hintMove.cardIndex;
 
                 return (
                   <div
                     key={card.id}
                     onPointerDown={(e) => onCardPointerDown(e, pile, idx)}
-                    className={`w-full ${
+                    className={`w-full rounded-lg ${
                       idx === 0 ? 'relative' : 'absolute left-0 right-0'
-                    } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                    } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
+                      isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : ''
+                    }`}
                     style={{
                       top: idx === 0 ? undefined : `${cumulativeTop}px`,
                       zIndex: idx + 1,

@@ -32,6 +32,7 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
 
     if (!card.faceUp) {
       const back = CARD_BACK_THEMES.find((b) => b.id === cardBackId) || CARD_BACK_THEMES.at(0)!;
+      const patternId = `lattice-${back.id}-${card.id}`;
       return (
         <div
           onClick={onClick}
@@ -48,11 +49,11 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
           >
             <svg viewBox="0 0 100 140" className="w-full h-full opacity-45">
               <defs>
-                <pattern id={`lattice-${back.id}`} width="14" height="14" patternUnits="userSpaceOnUse">
+                <pattern id={patternId} width="14" height="14" patternUnits="userSpaceOnUse">
                   <path d="M7 0L14 7L7 14L0 7Z" fill="none" stroke={back.accent} strokeWidth="0.9" />
                 </pattern>
               </defs>
-              <rect width="100" height="140" fill={`url(#lattice-${back.id})`} />
+              <rect width="100" height="140" fill={`url(#${patternId})`} />
               <circle cx="50" cy="70" r="22" fill="none" stroke={back.accent} strokeWidth="1.5" />
               <circle cx="50" cy="70" r="14" fill="none" stroke={back.accent} strokeWidth="1" />
             </svg>
@@ -72,7 +73,7 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
         style={style}
         className={`w-full aspect-[2.5/3.5] rounded-lg ivory-card relative flex flex-col justify-between p-1.5 select-none transition-transform duration-150 ${colorClass} ${
           draggable ? 'cursor-grab active:cursor-grabbing hover:-translate-y-0.5' : 'cursor-pointer'
-        } ${selected ? 'ring-3 ring-amber-400 -translate-y-1.5 shadow-xl' : ''}`}
+        } ${selected ? 'ring-2 ring-amber-400 -translate-y-1.5 shadow-xl' : ''}`}
       >
         <div className="flex flex-col items-center leading-none w-fit z-10">
           <span className="font-bold text-[clamp(0.75rem,1.25vw,1.1rem)] tracking-tighter">
@@ -88,7 +89,7 @@ export const PlayingCard: React.FC<CardProps> = React.memo(
             <div className="relative w-[68%] h-[78%]">
               {pips?.map((pip, idx) => (
                 <div
-                  key={idx}
+                  key={`${card.id}-pip-${idx}`}
                   style={{
                     position: 'absolute',
                     left: `${pip.x}%`,

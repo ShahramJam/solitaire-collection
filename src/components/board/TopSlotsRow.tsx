@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
+import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
 import type { ActiveDragInfo } from './ColumnBoard';
 
@@ -13,6 +14,7 @@ interface TopSlotsRowProps {
   selected: { pileId: string; cardIndex: number } | null;
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
+  hintMove?: HintMove | null;
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
@@ -27,6 +29,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
   selected,
   pointerDrag,
   hoverPileId,
+  hintMove,
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
@@ -46,6 +49,12 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
       hoverPileId === pile.id &&
       pointerDrag &&
       activeGame.canDrop(gameState, pointerDrag.pileId, pointerDrag.cardIndex, pile.id);
+    const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
+    const isHintSource =
+      !isDraggingActive &&
+      hintMove?.sourcePileId === pile.id &&
+      topIdx >= 0 &&
+      topIdx >= hintMove.cardIndex;
     const isBeingDragged =
       isDraggingActive && pointerDrag?.pileId === pile.id && pointerDrag.cardIndex === topIdx;
     const revealedCard = isBeingDragged && topIdx > 0 ? pile.cards.at(topIdx - 1) : null;
@@ -62,8 +71,8 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         className={`card-slot ${
           isFoundation ? 'card-slot--foundation' : 'card-slot--utility'
         } ${isValidDrop ? 'card-slot--valid-drop' : ''} ${
-          !topCard && canRedeal ? 'card-slot--redeal' : ''
-        }`}
+          isHintTarget ? 'ring-2 ring-sky-300 bg-sky-400/15 shadow-[0_0_16px_rgba(125,211,252,0.5)]' : ''
+        } ${!topCard && canRedeal ? 'card-slot--redeal' : ''}`}
       >
         {revealedCard && (
           <div className="w-full absolute inset-0 pointer-events-none">
@@ -73,7 +82,9 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         {topCard ? (
           <div
             onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
-            className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
+            className={`w-full relative z-10 rounded-lg ${
+              isBeingDragged ? 'opacity-0' : 'opacity-100'
+            } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : ''}`}
           >
             <PlayingCard
               card={topCard}
@@ -104,10 +115,14 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
 
   return (
     <section
-      style={{
-        width: `calc(${colCount} * (${cardWidthStyle.width}) + ${(colCount - 1) * 10}px)`,
-        maxWidth: '100%',
-      }}
+      style={
+        shouldSplitRows
+          ? { maxWidth: '100%' }
+          : {
+              width: `calc(${colCount} * (${cardWidthStyle.width}) + ${(colCount - 1) * 10}px)`,
+              maxWidth: '100%',
+            }
+      }
       className={`mx-auto flex gap-2.5 ${
         shouldSplitRows ? 'flex-col items-center' : 'flex-nowrap items-center justify-between'
       }`}

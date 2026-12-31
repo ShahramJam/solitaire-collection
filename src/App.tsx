@@ -14,9 +14,19 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
 import { clearAllStats } from './stats';
-import { FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
+import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
 import type { GameDefinition } from './types';
-import { findNextHintMove } from './utils/boardChecks';
+import { findNextHintMove, type HintMove } from './utils/boardChecks';
+
+function loadFeltThemeId(): FeltThemeId {
+  const saved = localStorage.getItem('solitaire-felt');
+  return FELT_THEMES.some((f) => f.id === saved) ? (saved as FeltThemeId) : 'emerald';
+}
+
+function loadCardBackId(): CardBackId {
+  const saved = localStorage.getItem('solitaire-back');
+  return CARD_BACK_THEMES.some((b) => b.id === saved) ? (saved as CardBackId) : 'royal-navy';
+}
 
 export function App() {
   const [lobbyOpen, setLobbyOpen] = useState(false);
@@ -24,14 +34,11 @@ export function App() {
   const [themesOpen, setThemesOpen] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
-  const [hintTargetPileId, setHintTargetPileId] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [hintMove, setHintMove] = useState<HintMove | null>(null);
 
-  const [feltThemeId, setFeltThemeId] = useState<FeltThemeId>(
-    () => (localStorage.getItem('solitaire-felt') as FeltThemeId) || 'emerald'
-  );
-  const [cardBackId, setCardBackId] = useState<CardBackId>(
-    () => (localStorage.getItem('solitaire-back') as CardBackId) || 'royal-navy'
-  );
+  const [feltThemeId, setFeltThemeId] = useState<FeltThemeId>(loadFeltThemeId);
+  const [cardBackId, setCardBackId] = useState<CardBackId>(loadCardBackId);
 
   const activeFelt = FELT_THEMES.find((f) => f.id === feltThemeId) || FELT_THEMES.at(0)!;
   const anyModalOpen = rulesOpen || lobbyOpen || themesOpen;
@@ -44,10 +51,10 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!hintTargetPileId) return;
-    const t = window.setTimeout(() => setHintTargetPileId(null), 1500);
+    if (!hintMove) return;
+    const t = window.setTimeout(() => setHintMove(null), 1500);
     return () => window.clearTimeout(t);
-  }, [hintTargetPileId]);
+  }, [hintMove]);
 
   const handleHint = () => {
     const hint = findNextHintMove(engine.activeGame, engine.gameState);
@@ -56,13 +63,16 @@ export function App() {
     if (!sourcePile) return;
 
     if (sourcePile.type === 'stock') {
-      setHintTargetPileId(hint.sourcePileId);
+      engine.clearSelection();
+      setHintMove(hint);
       soundEngine.playCardSlide();
       return;
     }
 
-    engine.handleCardClickAction(sourcePile, hint.cardIndex, false);
-    setHintTargetPileId(hint.targetPileId);
+    // Highlight the hinted move without leaving the card permanently "selected" (lifted).
+    engine.clearSelection();
+    setHintMove(hint);
+    soundEngine.playCardSlide();
   };
 
   useKeyboardShortcuts({
@@ -73,7 +83,7 @@ export function App() {
     onUndo: () => {
       engine.handleUndo();
       drag.resetDrag();
-      setHintTargetPileId(null);
+      setHintMove(null);
     },
     onAutoComplete: () => engine.setAutoCompleting(true),
     onHint: handleHint,
@@ -93,7 +103,7 @@ export function App() {
   const selectAndStartGame = (game: GameDefinition) => {
     engine.handleNewGame(game);
     drag.resetDrag();
-    setHintTargetPileId(null);
+    setHintMove(null);
     setLobbyOpen(false);
     setRulesOpen(false);
     setThemesOpen(false);
@@ -127,6 +137,7 @@ export function App() {
         autoCompleting={engine.autoCompleting}
         musicOn={musicOn}
         sfxOn={sfxOn}
+        muted={muted}
         onOpenLobby={() => setLobbyOpen(true)}
         onOpenRules={() => setRulesOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
@@ -135,15 +146,20 @@ export function App() {
         onUndo={() => {
           engine.handleUndo();
           drag.resetDrag();
-          setHintTargetPileId(null);
+          setHintMove(null);
         }}
         onNewDeal={() => selectAndStartGame(engine.activeGame)}
         onToggleMusic={() => setMusicOn(soundEngine.toggleMusic())}
         onToggleSfx={() => setSfxOn(soundEngine.toggleSfx())}
+        onToggleMute={() => setMuted(soundEngine.toggleMute())}
       />
 
       <main
-        onDoubleClick={() => engine.canAutoComplete && engine.setAutoCompleting(true)}
+        onDoubleClick={() =>
+          engine.activeGame.layoutMode === 'columns' &&
+          engine.canAutoComplete &&
+          engine.setAutoCompleting(true)
+        }
         className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5"
       >
         {engine.activeGame.layoutMode === 'pyramid' && bowlingCustom ? (
@@ -168,15 +184,10 @@ export function App() {
                     cardIndex: drag.pointerDrag.cardIndex,
                     hasMoved: drag.pointerDrag.hasMoved,
                   }
-                : hintTargetPileId
-                ? {
-                    pileId: engine.selected?.pileId || hintTargetPileId,
-                    cardIndex: engine.selected?.cardIndex ?? 0,
-                    hasMoved: true,
-                  }
                 : null
             }
-            hoverPileId={drag.hoverPileId || hintTargetPileId}
+            hoverPileId={drag.hoverPileId}
+            hintMove={hintMove}
             pileRefs={drag.pileRefs}
             onCardPointerDown={drag.handleCardPointerDown}
             onEmptySlotClick={engine.handleEmptySlotClick}

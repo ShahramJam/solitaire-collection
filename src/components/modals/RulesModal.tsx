@@ -18,6 +18,9 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, activeGame, onClos
       className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${activeGame.title} Rules`}
         onClick={(e) => e.stopPropagation()}
         className="bg-emerald-950 border-2 border-amber-400/70 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
       >

@@ -20,7 +20,9 @@ export const BowlingPinsTriangle: React.FC<BowlingPinsTriangleProps> = ({
   onCardClick,
 }) => {
   const knockedSet = new Set(
-    bowlingCustom.knockedPinIds.map((id) => Number(id.split('-').at(1)))
+    bowlingCustom.knockedPinIds
+      .map((id) => Number(id.split('-').at(1)))
+      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx <= 9)
   );
   const triangleRows = Array.of(3, 2, 1, 0);
 

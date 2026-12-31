@@ -1,4 +1,5 @@
-import type { GameDefinition, GameState } from '../types';
+import type { GameDefinition, GameState, Pile } from '../types';
+import { isRed } from '../types';
 
 export interface HintMove {
   sourcePileId: string;
@@ -7,6 +8,97 @@ export interface HintMove {
 }
 
 const NO_AUTO_COMPLETE_GAMES = new Set(['spider', 'big-spider', 'double-canfield']);
+
+function isSameSuitSequence(pile: Pile, startIndex: number): boolean {
+  for (let i = startIndex; i < pile.cards.length - 1; i++) {
+    const curr = pile.cards[i];
+    const next = pile.cards[i + 1];
+    if (!curr.faceUp || !next.faceUp) return false;
+    if (curr.suit !== next.suit || next.rank !== curr.rank - 1) return false;
+  }
+  return true;
+}
+
+function isAlternatingSequence(pile: Pile, startIndex: number): boolean {
+  for (let i = startIndex; i < pile.cards.length - 1; i++) {
+    const curr = pile.cards[i];
+    const next = pile.cards[i + 1];
+    if (!curr.faceUp || !next.faceUp) return false;
+    if (isRed(curr.suit) === isRed(next.suit) || next.rank !== curr.rank - 1) return false;
+  }
+  return true;
+}
+
+function isPointlessTableauShift(
+  game: GameDefinition,
+  state: GameState,
+  sourcePile: Pile,
+  cardIndex: number,
+  targetPile: Pile
+): boolean {
+  if (sourcePile.type !== 'tableau' || targetPile.type !== 'tableau') return false;
+
+  const movingCard = sourcePile.cards[cardIndex];
+  if (!movingCard) return false;
+
+  // Moving an entire column into an empty column does nothing.
+  if (cardIndex === 0 && targetPile.cards.length === 0) return true;
+
+  // In Spider/Spider-like games, moving a King or a same-suit run onto an empty column
+  // when there's no hidden card beneath it is just churning.
+  const hasHiddenBelow = sourcePile.cards.slice(0, cardIndex).some((c) => !c.faceUp);
+  if (targetPile.cards.length === 0 && !hasHiddenBelow) {
+    if (game.id.includes('spider')) return true;
+    if (movingCard.rank === 13 && cardIndex === 0) return true;
+  }
+
+  // If movingCard is already validly stacked on a card directly beneath it,
+  // check whether shifting it to targetPile actually uncovers anything or improves structure.
+  if (cardIndex > 0) {
+    const below = sourcePile.cards[cardIndex - 1];
+    const alreadyBondedKlondike =
+      below.faceUp &&
+      isRed(below.suit) !== isRed(movingCard.suit) &&
+      below.rank === movingCard.rank + 1 &&
+      isAlternatingSequence(sourcePile, cardIndex);
+
+    const alreadyBondedSpider =
+      below.faceUp &&
+      below.suit === movingCard.suit &&
+      below.rank === movingCard.rank + 1 &&
+      isSameSuitSequence(sourcePile, cardIndex);
+
+    if ((alreadyBondedKlondike || alreadyBondedSpider) && !hasHiddenBelow) {
+      // Only allow if it merges into a same-suit run in Spider or empties a column for a real purpose.
+      if (targetPile.cards.length > 0) {
+        const targetTop = targetPile.cards[targetPile.cards.length - 1];
+        if (game.id.includes('spider') && targetTop.suit === movingCard.suit) {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+
+  // Avoid lateral moves between two equally-ranked cards when both are already on valid parents
+  // and neither exposes a face-down card.
+  if (!hasHiddenBelow && targetPile.cards.length > 0) {
+    const targetTop = targetPile.cards[targetPile.cards.length - 1];
+    if (
+      cardIndex > 0 &&
+      sourcePile.cards[cardIndex - 1].faceUp &&
+      targetPile.cards.length > 1 &&
+      targetPile.cards[targetPile.cards.length - 2].faceUp &&
+      sourcePile.cards[cardIndex - 1].rank === targetPile.cards[targetPile.cards.length - 2].rank &&
+      isRed(sourcePile.cards[cardIndex - 1].suit) === isRed(targetPile.cards[targetPile.cards.length - 2].suit) &&
+      sourcePile.cards[cardIndex - 1].rank === targetTop.rank + 1
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export function findNextHintMove(game: GameDefinition, state: GameState): HintMove | null {
   if (state.won || game.layoutMode === 'pyramid') return null;
@@ -25,22 +117,17 @@ export function findNextHintMove(game: GameDefinition, state: GameState): HintMo
     }
   }
 
-  // 2. Check moves to Tableau, FreeCell, or Wrapping Row piles
+  // 2. Prioritize productive tableau moves (ones that expose a face-down card or clear a column)
   for (const sourcePile of state.piles) {
-    if (sourcePile.type === 'foundation') continue;
+    if (sourcePile.type !== 'tableau') continue;
     for (let cardIndex = 0; cardIndex < sourcePile.cards.length; cardIndex++) {
       if (!game.canDrag(state, sourcePile.id, cardIndex)) continue;
+      const exposesFaceDown = cardIndex > 0 && !sourcePile.cards[cardIndex - 1].faceUp;
+      if (!exposesFaceDown) continue;
+
       for (const targetPile of state.piles) {
         if (sourcePile.id === targetPile.id || targetPile.type === 'foundation') continue;
-        // Skip pointless move of a whole column into an empty column
-        if (
-          cardIndex === 0 &&
-          sourcePile.type === 'tableau' &&
-          targetPile.type === 'tableau' &&
-          targetPile.cards.length === 0
-        ) {
-          continue;
-        }
+        if (isPointlessTableauShift(game, state, sourcePile, cardIndex, targetPile)) continue;
         if (game.canDrop(state, sourcePile.id, cardIndex, targetPile.id)) {
           return { sourcePileId: sourcePile.id, cardIndex, targetPileId: targetPile.id };
         }
@@ -48,7 +135,22 @@ export function findNextHintMove(game: GameDefinition, state: GameState): HintMo
     }
   }
 
-  // 3. Suggest clicking or redealing any Stock pile
+  // 3. Check remaining moves to Tableau, FreeCell, or Wrapping Row piles (skipping redundant shifts)
+  for (const sourcePile of state.piles) {
+    if (sourcePile.type === 'foundation') continue;
+    for (let cardIndex = 0; cardIndex < sourcePile.cards.length; cardIndex++) {
+      if (!game.canDrag(state, sourcePile.id, cardIndex)) continue;
+      for (const targetPile of state.piles) {
+        if (sourcePile.id === targetPile.id || targetPile.type === 'foundation') continue;
+        if (isPointlessTableauShift(game, state, sourcePile, cardIndex, targetPile)) continue;
+        if (game.canDrop(state, sourcePile.id, cardIndex, targetPile.id)) {
+          return { sourcePileId: sourcePile.id, cardIndex, targetPileId: targetPile.id };
+        }
+      }
+    }
+  }
+
+  // 4. Suggest clicking or redealing any Stock pile
   for (const stock of state.piles.filter((p) => p.type === 'stock')) {
     if (stock.cards.length > 0) {
       const topIdx = stock.cards.length - 1;

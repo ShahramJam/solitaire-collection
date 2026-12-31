@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
+import type { HintMove } from '../../utils/boardChecks';
 import { TableauZone } from './TableauZone';
 import { TopSlotsRow } from './TopSlotsRow';
 import { WrappingRowBoard } from './WrappingRowBoard';
@@ -19,6 +20,7 @@ interface ColumnBoardProps {
   selected: { pileId: string; cardIndex: number } | null;
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
+  hintMove?: HintMove | null;
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;

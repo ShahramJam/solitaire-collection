@@ -1,8 +1,9 @@
 import React from 'react';
 import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
+import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
-import type { ActiveDragInfo } from './ColumnBoard'
+import type { ActiveDragInfo } from './ColumnBoard';
 
 interface WrappingRowBoardProps {
   activeGame: GameDefinition;
@@ -11,6 +12,7 @@ interface WrappingRowBoardProps {
   selected: { pileId: string; cardIndex: number } | null;
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
+  hintMove?: HintMove | null;
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
 }
@@ -22,6 +24,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
   selected,
   pointerDrag,
   hoverPileId,
+  hintMove,
   pileRefs,
   onCardPointerDown,
 }) => {
@@ -55,6 +58,8 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
             activeSource!.pileId !== pile.id &&
             activeGame.canDrop(gameState, activeSource!.pileId, activeSource!.cardIndex, pile.id);
           const isHoveredDrop = isDraggingActive && hoverPileId === pile.id && isValidTarget;
+          const isHintSource = !isDraggingActive && hintMove?.sourcePileId === pile.id;
+          const isHintTarget = !isDraggingActive && hintMove?.targetPileId === pile.id;
 
           return (
             <div
@@ -65,9 +70,13 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
               style={rowCardWidthStyle}
               className={`aspect-[2.5/3.5] rounded-lg relative transition-all ${
                 isHoveredDrop
-                  ? 'ring-3 ring-amber-300 scale-105 z-20'
+                  ? 'ring-2 ring-amber-300 scale-105 z-20'
                   : isValidTarget
                   ? 'ring-2 ring-amber-400/85 shadow-[0_0_15px_rgba(251,191,36,0.45)]'
+                  : isHintTarget
+                  ? 'ring-2 ring-sky-300 bg-sky-400/15 shadow-[0_0_16px_rgba(125,211,252,0.55)]'
+                  : isHintSource
+                  ? 'ring-2 ring-sky-200 shadow-[0_0_14px_rgba(186,230,253,0.6)]'
                   : ''
               }`}
             >
@@ -84,7 +93,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
                 <PlayingCard
                   card={topCard}
                   cardBackId={cardBackId}
-                  selected={selected?.pileId === pile.id}
+                  selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
                   draggable={false}
                 />
               </div>

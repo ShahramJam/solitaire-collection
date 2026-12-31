@@ -169,6 +169,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     stats,
     setStats,
     applyNewState,
+    clearSelection: () => setSelected(null),
     handleNewGame,
     handleUndo,
     handleBowlingCardClick,

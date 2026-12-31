@@ -16,6 +16,7 @@ interface TopBarProps {
   autoCompleting: boolean;
   musicOn: boolean;
   sfxOn: boolean;
+  muted: boolean;
   onOpenLobby: () => void;
   onOpenRules: () => void;
   onOpenThemes: () => void;
@@ -25,6 +26,7 @@ interface TopBarProps {
   onNewDeal: () => void;
   onToggleMusic: () => void;
   onToggleSfx: () => void;
+  onToggleMute: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -40,6 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   autoCompleting,
   musicOn,
   sfxOn,
+  muted,
   onOpenLobby,
   onOpenRules,
   onOpenThemes,
@@ -49,6 +52,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewDeal,
   onToggleMusic,
   onToggleSfx,
+  onToggleMute,
 }) => {
   return (
     <header className="w-full bg-emerald-950/85 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg z-20">
@@ -184,13 +188,25 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
         <button
           onClick={onToggleSfx}
+          title={sfxOn ? 'Disable SFX' : 'Enable SFX'}
           className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
             sfxOn
               ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
               : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
           }`}
         >
-          {sfxOn ? '🔊' : '🔇'}
+          SFX
+        </button>
+        <button
+          onClick={onToggleMute}
+          title={muted ? 'Unmute All Audio' : 'Mute All Audio'}
+          className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
+            !muted
+              ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
+              : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
+          }`}
+        >
+          {muted ? '🔇' : '🔊'}
         </button>
       </div>
     </header>
