@@ -22,6 +22,7 @@ interface ColumnBoardProps {
   pointerDrag: ActiveDragInfo | null;
   hoverPileId: string | null;
   hintMove?: HintMove | null;
+  legalMoves?: HintMove[];
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
