@@ -26,14 +26,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4 touch-auto"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Solitaire Collection Lobby"
         onClick={(e) => e.stopPropagation()}
-        className="bg-emerald-950 border-2 border-amber-500/50 rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden"
+        className="bg-emerald-950 border-2 border-amber-500/50 rounded-xl max-w-4xl w-full max-h-[88vh] min-h-0 flex flex-col shadow-2xl"
       >
         <div className="px-6 py-4 border-b border-amber-500/30 flex items-center justify-between bg-black/25">
           <div>
@@ -58,7 +58,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-6">
+        <div className="p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-6">
           {deckTiers.map((deckCount) => (
             <div key={deckCount}>
               <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400 border-b border-amber-500/20 pb-1.5 mb-3">

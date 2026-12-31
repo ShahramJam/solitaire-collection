@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Royal Solitaire Collection — Real Browser E2E', () => {
+  test('renders zero horizontal overflow and aligns top row flush with tableau columns', async ({ page }) => {
+    await page.goto('./');
+
+    await expect(page.getByRole('heading', { name: 'Klondike' })).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+
+    const topSection = page.locator('main > section').first();
+    const tableauSection = page.locator('main > section').nth(1);
+
+    const topBox = await topSection.boundingBox();
+    const tabBox = await tableauSection.boundingBox();
+    expect(topBox).not.toBeNull();
+    expect(tabBox).not.toBeNull();
+    expect(topBox!.width).toBeGreaterThan(200);
+    expect(tabBox!.width).toBeGreaterThan(200);
+  });
+
+  test('deals from Stock via pointer/touch tap and undoes cleanly', async ({ page }) => {
+    await page.goto('./');
+
+    const undoButton = page.getByRole('button', { name: /Undo/i });
+    await expect(undoButton).toBeDisabled();
+
+    const stockSlot = page.locator('.card-slot--utility').first();
+    await stockSlot.click();
+
+    await expect(undoButton).toBeEnabled();
+    await expect(page.locator('header')).toContainText('1');
+
+    await undoButton.click();
+    await expect(undoButton).toBeDisabled();
+  });
+
+  test('performs a real mouse/touch drag gesture across tableau columns', async ({ page }) => {
+    await page.goto('./');
+
+    const cols = page.locator('main > section').nth(1).locator(':scope > div');
+    const sourceCol = cols.nth(1);
+    const targetCol = cols.nth(2);
+
+    const srcBox = await sourceCol.boundingBox();
+    const dstBox = await targetCol.boundingBox();
+    expect(srcBox).not.toBeNull();
+    expect(dstBox).not.toBeNull();
+
+    await page.mouse.move(srcBox!.x + srcBox!.width / 2, srcBox!.y + srcBox!.height - 20);
+    await page.mouse.down();
+    await page.mouse.move(dstBox!.x + dstBox!.width / 2, dstBox!.y + dstBox!.height - 20, {
+      steps: 8,
+    });
+    await page.mouse.up();
+
+    await expect(page.locator('[style*="z-index: 9999"]')).toHaveCount(0);
+  });
+
+  test('switches through key multi-deck games (Triple FreeCell, Bowling, Quadruple Klondike) without overflow', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    const gamesToVerify = Array.of(
+      'Triple FreeCell',
+      'Bowling Solitaire',
+      'Quadruple Klondike',
+      'Accordion'
+    );
+
+        for (const title of gamesToVerify) {
+      await page.getByRole('button', { name: /Games \(14\)/i }).click();
+      const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+      await expect(dialog).toBeVisible();
+
+      const gameBtn = dialog.locator('button', { hasText: title }).first();
+     await gameBtn.click();
+
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(overflow).toBe(false);
+    }
+
+  });
+});

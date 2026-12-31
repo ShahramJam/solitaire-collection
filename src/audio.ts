@@ -1,312 +1,169 @@
-export interface MusicTrack {
-  id: string;
-  title: string;
-  src: string;
-  credit?: string;
-}
+// Classical music MP3 playlist + synthesized card sound effects
 
-const modules = import.meta.glob<string>('./assets/audio/*.mp3', {
+const MP3_MODULES = import.meta.glob('./assets/audio/*.mp3', {
   eager: true,
+  query: '?url',
   import: 'default',
-});
+}) as Record<string, string>;
 
-export const DEFAULT_MUSIC_PLAYLIST: MusicTrack[] = Object.entries(modules)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([path, src]) => {
-    const file = path.split('/').pop() ?? path;
-    const id = file.replace(/\.mp3$/i, '');
-    const title = id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    return { id, title, src };
-  });
+const PLAYLIST_URLS: string[] = Object.entries(MP3_MODULES)
+  .sort(([pathA], [pathB]) => pathA.localeCompare(pathB))
+  .map(([, url]) => url);
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private musicPlaying = false;
+  private musicEnabled = false;
   private sfxEnabled = true;
   private muted = false;
-  private loopTimer: number | null = null;
-  private stepIndex = 0;
-
   private audioEl: HTMLAudioElement | null = null;
-  private playlist: MusicTrack[] = DEFAULT_MUSIC_PLAYLIST;
-  private trackIndex = 0;
-  private musicVolume = 0.35;
-  private usingSynthFallback = false;
+  private currentTrackIndex = 0;
 
-  // Erik Satie Gymnopédie No. 1 inspired fallback frequencies (Hz)
-  private readonly progression: Array<{ bass: number; chord: number[]; melody: number }> = [
-    { bass: 98.0, chord: [196.0, 246.94, 293.66], melody: 369.99 },
-    { bass: 73.42, chord: [185.0, 220.0, 277.18], melody: 440.0 },
-    { bass: 98.0, chord: [196.0, 246.94, 293.66], melody: 369.99 },
-    { bass: 73.42, chord: [185.0, 220.0, 277.18], melody: 329.63 },
-    { bass: 98.0, chord: [196.0, 246.94, 293.66], melody: 293.66 },
-    { bass: 73.42, chord: [185.0, 220.0, 277.18], melody: 277.18 },
-    { bass: 98.0, chord: [196.0, 246.94, 293.66], melody: 246.94 },
-    { bass: 73.42, chord: [185.0, 220.0, 277.18], melody: 220.0 },
-  ];
-
-  private ensureContext(): AudioContext {
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 1;
-      this.masterGain.connect(this.ctx.destination);
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {
-        // Ignore autoplay-blocked resume rejections
-      });
-    }
-    return this.ctx;
-  }
-
-  public setPlaylist(tracks: MusicTrack[]): void {
-    this.playlist = tracks;
-    this.trackIndex = 0;
-    if (this.musicPlaying) {
-      this.playCurrentTrack();
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      if (!this.ctx) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      return this.ctx;
+    } catch {
+      return null;
     }
   }
 
-  public getCurrentTrack(): MusicTrack | null {
-    return this.playlist[this.trackIndex] ?? null;
-  }
-
-  public setMusicVolume(volume: number): void {
-    this.musicVolume = Math.max(0, Math.min(1, volume));
-    if (this.audioEl) {
-      this.audioEl.volume = this.musicVolume;
-    }
-  }
-
-  public isMusicEnabled(): boolean {
-    return this.musicPlaying;
-  }
-
-  public isSfxEnabled(): boolean {
-    return this.sfxEnabled;
-  }
-
-  public isMuted(): boolean {
-    return this.muted;
-  }
-
-  public toggleMute(): boolean {
-    this.muted = !this.muted;
-    if (this.audioEl) {
-      this.audioEl.muted = this.muted;
-    }
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.015);
-    }
-    return this.muted;
-  }
-
-  public toggleSfx(): boolean {
-    this.sfxEnabled = !this.sfxEnabled;
-    return this.sfxEnabled;
-  }
-
-  public toggleMusic(): boolean {
-    if (this.musicPlaying) {
-      this.stopMusic();
-    } else {
-      this.startMusic();
-    }
-    return this.musicPlaying;
-  }
-
-  public nextTrack(): MusicTrack | null {
-    if (this.playlist.length === 0) return null;
-    this.trackIndex = (this.trackIndex + 1) % this.playlist.length;
-    if (this.musicPlaying) {
-      this.stopSynthFallback();
-      this.playCurrentTrack();
-    }
-    return this.getCurrentTrack();
-  }
-
-  public startMusic(): void {
-    if (this.musicPlaying) return;
-    this.musicPlaying = true;
-
-    if (this.playlist.length === 0) {
-      this.startSynthFallback();
-      return;
-    }
-
-    this.playCurrentTrack();
-  }
-
-  public stopMusic(): void {
-    this.musicPlaying = false;
-    this.stopSynthFallback();
-    if (this.audioEl) {
-      this.audioEl.pause();
-      this.audioEl.currentTime = 0;
+  private ensureAudioElement(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || PLAYLIST_URLS.length === 0) return null;
+    try {
+      if (!this.audioEl) {
+        const audio = new Audio();
+        audio.volume = 0.35;
+        audio.preload = 'auto';
+        audio.addEventListener('ended', () => {
+          this.currentTrackIndex = (this.currentTrackIndex + 1) % PLAYLIST_URLS.length;
+          this.playCurrentTrack();
+        });
+        this.audioEl = audio;
+      }
+      return this.audioEl;
+    } catch {
+      return null;
     }
   }
 
   private playCurrentTrack(): void {
-    const track = this.getCurrentTrack();
-    if (!track) {
-      this.startSynthFallback();
-      return;
-    }
+    if (!this.musicEnabled || this.muted || PLAYLIST_URLS.length === 0) return;
+    try {
+      const audio = this.ensureAudioElement();
+      if (!audio) return;
 
-    if (!this.audioEl) {
-      this.audioEl = new Audio();
-      this.audioEl.preload = 'metadata';
-      this.audioEl.addEventListener('ended', () => {
-        if (!this.musicPlaying) return;
-        this.trackIndex = (this.trackIndex + 1) % this.playlist.length;
-        this.playCurrentTrack();
-      });
-      this.audioEl.addEventListener('error', () => {
-        if (!this.musicPlaying) return;
-        this.startSynthFallback();
-      });
-    }
-
-    this.usingSynthFallback = false;
-    this.audioEl.volume = this.musicVolume;
-    this.audioEl.muted = this.muted;
-    this.audioEl.loop = this.playlist.length === 1;
-    this.audioEl.src = track.src;
-
-    this.audioEl.play().catch(() => {
-      if (this.musicPlaying && !this.usingSynthFallback) {
-        this.startSynthFallback();
+      const targetSrc = PLAYLIST_URLS[this.currentTrackIndex];
+      if (!audio.src.endsWith(targetSrc)) {
+        audio.src = targetSrc;
       }
-    });
-  }
-
-  private startSynthFallback(): void {
-    if (this.usingSynthFallback) return;
-    this.usingSynthFallback = true;
-    this.ensureContext();
-    this.playNextMeasureBeat();
-  }
-
-  private stopSynthFallback(): void {
-    this.usingSynthFallback = false;
-    if (this.loopTimer !== null) {
-      window.clearTimeout(this.loopTimer);
-      this.loopTimer = null;
+      void audio.play().catch(() => {});
+    } catch {
+      // Ignore playback errors in restricted environments
     }
   }
 
-  private playPianoNote(freq: number, duration: number, peakGain: number, delay = 0): void {
-    if (!this.ctx || !this.masterGain || !this.musicPlaying || !this.usingSynthFallback) return;
-    const now = this.ctx.currentTime + delay;
+  playCardSlide(): void {
+    if (!this.sfxEnabled || this.muted) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
 
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
+      const duration = 0.065;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
 
-    osc1.type = 'sine';
-    osc2.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq * 2, now);
+      for (let i = 0; i < bufferSize; i++) {
+        const envelope = 1 - i / bufferSize;
+        data[i] = (Math.random() * 2 - 1) * envelope * 0.16;
+      }
 
-    const osc2Gain = this.ctx.createGain();
-    osc2Gain.gain.setValueAtTime(0.08, now);
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(950, now);
-    filter.frequency.exponentialRampToValueAtTime(320, now + duration);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1800;
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peakGain, now + 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc1.connect(filter);
-    osc2.connect(osc2Gain);
-    osc2Gain.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
-  }
-
-  private playNextMeasureBeat(): void {
-    if (!this.musicPlaying || !this.usingSynthFallback) return;
-
-    const bar = this.progression[Math.floor(this.stepIndex / 3) % this.progression.length];
-    const beatInBar = this.stepIndex % 3;
-
-    if (beatInBar === 0) {
-      this.playPianoNote(bar.bass, 2.6, 0.045, 0);
-    } else if (beatInBar === 1) {
-      bar.chord.forEach((note, idx) => {
-        this.playPianoNote(note, 2.0, 0.024, idx * 0.03);
-      });
-    } else if (beatInBar === 2) {
-      this.playPianoNote(bar.melody, 2.3, 0.032, 0.02);
+      noise.connect(filter);
+      filter.connect(ctx.destination);
+      noise.start();
+    } catch {
+      // Ignore Web Audio errors in headless or restricted browsers
     }
-
-    this.stepIndex++;
-    this.loopTimer = window.setTimeout(() => this.playNextMeasureBeat(), 880);
   }
 
-  public playCardSlide(): void {
-    if (!this.sfxEnabled) return;
-    const ctx = this.ensureContext();
-    if (!this.masterGain) return;
-    const now = ctx.currentTime;
+  playCardSnap(): void {
+    if (!this.sfxEnabled || this.muted) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
 
-    const bufferSize = Math.floor(ctx.sampleRate * 0.07);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch {
+      // Ignore Web Audio errors in headless or restricted browsers
     }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.Q.setValueAtTime(1.5, now);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-    noise.start(now);
   }
 
-  public playCardSnap(): void {
-    if (!this.sfxEnabled) return;
-    const ctx = this.ensureContext();
-    if (!this.masterGain) return;
-    const now = ctx.currentTime;
+  toggleMusic(): boolean {
+    this.musicEnabled = !this.musicEnabled;
+    if (this.musicEnabled && !this.muted) {
+      this.playCurrentTrack();
+    } else if (this.audioEl) {
+      this.audioEl.pause();
+    }
+    return this.musicEnabled;
+  }
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(260, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+  toggleSfx(): boolean {
+    this.sfxEnabled = !this.sfxEnabled;
+    return this.sfxEnabled;
+  }
 
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  toggleMute(): boolean {
+    this.muted = !this.muted;
+    if (this.muted) {
+      if (this.audioEl) this.audioEl.pause();
+    } else if (this.musicEnabled) {
+      this.playCurrentTrack();
+    }
+    return this.muted;
+  }
 
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.065);
+  isMusicOn(): boolean {
+    return this.musicEnabled;
+  }
+
+  isSfxOn(): boolean {
+    return this.sfxEnabled;
+  }
+
+  isMuted(): boolean {
+    return this.muted;
   }
 }
 
