@@ -20,6 +20,7 @@ export function useSolitaireEngine(isPaused: boolean) {
   const [autoCompleting, setAutoCompleting] = useState(false);
   const [stats, setStats] = useState<StatsMap>(() => loadAllStats());
   const [dailyChallengeProgress, setDailyChallengeProgress] = useState<DailyChallengeProgress>(() => loadDailyChallengeProgress());
+  const [activeDailyChallengeDate, setActiveDailyChallengeDate] = useState<string | null>(null);
   const activeDailyChallengeDateRef = useRef<string | null>(null);
   const hasRecordedWinRef = useRef(false);
 
@@ -85,6 +86,7 @@ export function useSolitaireEngine(isPaused: boolean) {
   const handleNewGame = (game: GameDefinition = activeGame, seed?: number, dailyChallengeDate?: string) => {
     hasRecordedWinRef.current = false;
     activeDailyChallengeDateRef.current = dailyChallengeDate ?? null;
+    setActiveDailyChallengeDate(dailyChallengeDate ?? null);
     setStats(recordGameStarted(game.id));
     setActiveGame(game);
     setGameState(game.setup(seed));
@@ -180,6 +182,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     stats,
     setStats,
     dailyChallengeProgress,
+    activeDailyChallengeDate,
     applyNewState,
     clearSelection: () => setSelected(null),
     handleNewGame,
