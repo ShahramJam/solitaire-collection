@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { klondikeGame } from '../games/klondike';
 import type { Card, GameState } from '../types';
-import { checkCanAutoComplete, findAvailableMoves, findNextHintMove, findSafeFoundationMove } from '../utils/boardChecks';
+import { checkCanAutoComplete, findAvailableMoves, findBestHintMove, findNextHintMove, findSafeFoundationMove } from '../utils/boardChecks';
 
 const makeCard = (
   id: string,
@@ -36,6 +36,27 @@ describe('Board Checks (Hints & Auto-Complete)', () => {
       cardIndex: 0,
       targetPileId: 'foundation-0',
     });
+  });
+
+  it('prefers a move that uncovers a face-down tableau card over routine moves', () => {
+    const state: GameState = { moves: 0, won: false, piles: [
+      { id: 'foundation-0', type: 'foundation', cards: [] },
+      { id: 'tableau-hidden', type: 'tableau', cards: [
+        makeCard('hidden', 'clubs', 8, false),
+        makeCard('exposed', 'hearts', 7),
+      ] },
+      { id: 'tableau-target', type: 'tableau', cards: [makeCard('target', 'spades', 8)] },
+      { id: 'freecell-0', type: 'freecell', cards: [] },
+    ] };
+    const best = findBestHintMove(klondikeGame, state);
+    expect(best?.sourcePileId).toBe('tableau-hidden');
+    expect(best?.cardIndex).toBe(1);
+    expect(best?.targetPileId).toBe('tableau-target');
+  });
+
+  it('returns null when no legal recovery move exists without claiming the deal is unwinnable', () => {
+    const state: GameState = { moves: 0, won: false, piles: [] };
+    expect(findBestHintMove(klondikeGame, state)).toBeNull();
   });
 
   it('returns legal card moves and actionable stock moves without mutating the deal', () => {
