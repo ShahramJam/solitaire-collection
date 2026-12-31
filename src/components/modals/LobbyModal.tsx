@@ -198,8 +198,6 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
                         <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
-                        <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
-                        <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
                       </div>
                     </button>
                   );
