@@ -11,8 +11,8 @@ test.describe('Royal Solitaire Collection — Real Browser E2E', () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
 
-    const topSection = page.locator('main > section').first();
-    const tableauSection = page.locator('main > section').nth(1);
+    const topSection = page.locator('.board-scroll-region > div > section').first();
+    const tableauSection = page.locator('.board-scroll-region > div > section').nth(1);
 
     const topBox = await topSection.boundingBox();
     const tabBox = await tableauSection.boundingBox();
@@ -41,7 +41,7 @@ test.describe('Royal Solitaire Collection — Real Browser E2E', () => {
   test('performs a real mouse/touch drag gesture across tableau columns', async ({ page }) => {
     await page.goto('./');
 
-    const cols = page.locator('main > section').nth(1).locator(':scope > div');
+    const cols = page.locator('.board-scroll-region > div > section').nth(1).locator(':scope > div');
     const sourceCol = cols.nth(1);
     const targetCol = cols.nth(2);
 
