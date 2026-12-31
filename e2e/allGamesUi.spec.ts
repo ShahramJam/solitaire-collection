@@ -44,7 +44,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
 
       // 3. Mode-specific live UI interaction & pixel bounding-box checks
       if (game.mode === 'columns') {
-        const tableauCols = page.locator('main > section').nth(1).locator(':scope > div');
+        const tableauCols = page.locator('.board-scroll-region > div > section').nth(1).locator(':scope > div');
         await expect(tableauCols).toHaveCount(game.expectedCols);
 
         const firstColBox = await tableauCols.first().boundingBox();
@@ -130,7 +130,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     for (const viewport of [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1366, height: 900 }]) {
       await page.setViewportSize(viewport);
       await page.goto('./');
-      await page.getByRole('button', { name: /Games \\(14\\)/i }).click();
+      await page.getByRole('button', { name: /Games \(14\)/i }).click();
       const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
       const gameButton = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
       await gameButton.scrollIntoViewIfNeeded();
@@ -139,7 +139,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
 
       const geometry = await page.evaluate(() => {
         const scroller = document.querySelector('.board-scroll-region');
-        const tableau = document.querySelector('main > .board-scroll-region section:last-child');
+        const tableau = document.querySelector('.board-scroll-region > div > section:last-child');
         const firstCard = tableau?.querySelector(':scope > div');
         return {
           pageWidth: document.documentElement.scrollWidth,
@@ -158,7 +158,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
   test('wraps utility and foundation slots independently at narrow widths', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('./');
-    await page.getByRole('button', { name: /Games \\(14\\)/i }).click();
+    await page.getByRole('button', { name: /Games \(14\)/i }).click();
     const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
     const fourDeckGame = dialog.locator('button', { hasText: 'Four-Deck Forty Thieves' }).first();
     await fourDeckGame.scrollIntoViewIfNeeded();
