@@ -59,9 +59,12 @@ describe('UI Pointer Drag-and-Drop Across Columns & Foundations', () => {
 
   function mockBoardGeometry(container: HTMLElement) {
     // Assign deterministic bounding rects to top slots and tableau columns in jsdom
-    const sections = container.querySelectorAll('main > section');
+    const sections = container.querySelectorAll('.board-scroll-region > div > section');
     const topSection = sections.item(0);
     const tableauSection = sections.item(1);
+    if (!topSection || !tableauSection) {
+      throw new Error('Expected the responsive board top-slot and tableau sections');
+    }
 
     const foundationSlots = topSection.querySelectorAll('.card-slot--foundation');
     foundationSlots.forEach((el, idx) => {
