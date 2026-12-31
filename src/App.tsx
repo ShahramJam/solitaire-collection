@@ -87,10 +87,16 @@ export function App() {
   useKeyboardShortcuts({
     anyModalOpen,
     canUndo: engine.history.length > 0,
+    canRedo: engine.canRedo,
     canAutoComplete: engine.canAutoComplete && !engine.autoCompleting,
     canHint: engine.activeGame.layoutMode !== 'pyramid' && !engine.isOutOfMoves && !engine.gameState.won,
     onUndo: () => {
       engine.handleUndo();
+      drag.resetDrag();
+      setHintMove(null);
+    },
+    onRedo: () => {
+      engine.handleRedo();
       drag.resetDrag();
       setHintMove(null);
     },
@@ -152,6 +158,7 @@ export function App() {
         elapsedTimeText={formatTime(engine.elapsedSeconds)}
         isOutOfMoves={engine.isOutOfMoves}
         canUndo={engine.history.length > 0}
+        canRedo={engine.canRedo}
         canHint={engine.activeGame.layoutMode !== 'pyramid'}
         canAutoComplete={engine.canAutoComplete}
         autoCompleting={engine.autoCompleting}
@@ -165,6 +172,11 @@ export function App() {
         onAutoComplete={() => engine.setAutoCompleting(true)}
         onUndo={() => {
           engine.handleUndo();
+          drag.resetDrag();
+          setHintMove(null);
+        }}
+        onRedo={() => {
+          engine.handleRedo();
           drag.resetDrag();
           setHintMove(null);
         }}
