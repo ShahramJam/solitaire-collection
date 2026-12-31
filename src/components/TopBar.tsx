@@ -133,13 +133,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span aria-hidden="true">＋</span> New deal
             </button>
             <span className="mx-0.5 hidden h-6 w-px bg-white/10 sm:block" />
-            <button onClick={onToggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Turn music off' : 'Turn music on'} className={utilityButton + (musicOn ? ' border-amber-300/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-100/70 hover:bg-white/10')}>
+            <button onClick={onToggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Music On' : 'Music'} className={utilityButton + (musicOn ? ' border-amber-300/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-100/70 hover:bg-white/10')}>
               ♫ <span className="hidden sm:inline">Music</span>{musicOn ? ' On' : ''}
             </button>
-            <button onClick={onToggleSfx} aria-pressed={sfxOn} aria-label={sfxOn ? 'Turn sound effects off' : 'Turn sound effects on'} className={utilityButton + (sfxOn ? ' border-emerald-200/25 bg-emerald-900/70 text-emerald-50' : ' border-white/10 bg-white/5 text-emerald-100/45')}>
+            <button onClick={onToggleSfx} aria-pressed={sfxOn} title={sfxOn ? 'Disable SFX' : 'Enable SFX'} aria-label={sfxOn ? 'SFX On' : 'SFX Off'} className={utilityButton + (sfxOn ? ' border-emerald-200/25 bg-emerald-900/70 text-emerald-50' : ' border-white/10 bg-white/5 text-emerald-100/45')}>
               SFX
             </button>
-            <button onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Unmute all audio' : 'Mute all audio'} className={utilityButton + ' min-w-10 border-white/10 bg-white/5 px-2 text-emerald-50 hover:bg-white/10'}>
+            <button onClick={onToggleMute} aria-pressed={muted} title={muted ? 'Unmute All Audio' : 'Mute All Audio'} aria-label={muted ? 'Unmute all audio' : 'Mute all audio'} className={utilityButton + ' min-w-10 border-white/10 bg-white/5 px-2 text-emerald-50 hover:bg-white/10'}>
               {muted ? '🔇' : '🔊'}
             </button>
           </div>
