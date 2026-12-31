@@ -15,6 +15,7 @@ export function useSolitaireEngine(isPaused: boolean) {
   const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
   const [gameState, setGameState] = useState<GameState>(() => klondikeGame.setup());
   const [history, setHistory] = useState<GameState[]>([]);
+  const [redoHistory, setRedoHistory] = useState<GameState[]>([]);
   const [selected, setSelected] = useState<{ pileId: string; cardIndex: number } | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [dismissedStuckAtMove, setDismissedStuckAtMove] = useState<number | null>(null);
@@ -52,6 +53,7 @@ export function useSolitaireEngine(isPaused: boolean) {
       }
     }
     setHistory((prev) => [...prev, gameState]);
+    setRedoHistory([]);
     setGameState({ ...candidate, moves: nextMoves, won: nextWon });
     setSelected(null);
     setDismissedStuckAtMove(null);
@@ -95,6 +97,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     setActiveGame(game);
     setGameState(game.setup(seed));
     setHistory([]);
+    setRedoHistory([]);
     setSelected(null);
     setElapsedSeconds(0);
     setDismissedStuckAtMove(null);
@@ -104,8 +107,20 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleUndo = () => {
     if (history.length === 0) return;
+    setRedoHistory((prev) => [...prev, gameState]);
     setGameState(history[history.length - 1]);
     setHistory((prev) => prev.slice(0, -1));
+    setSelected(null);
+    setDismissedStuckAtMove(null);
+    setAutoCompleting(false);
+    soundEngine.playCardSlide();
+  };
+
+  const handleRedo = () => {
+    if (redoHistory.length === 0) return;
+    setHistory((prev) => [...prev, gameState]);
+    setGameState(redoHistory[redoHistory.length - 1]);
+    setRedoHistory((prev) => prev.slice(0, -1));
     setSelected(null);
     setDismissedStuckAtMove(null);
     setAutoCompleting(false);
@@ -141,6 +156,7 @@ export function useSolitaireEngine(isPaused: boolean) {
       }
     }
     setHistory((prev) => [...prev, gameState]);
+    setRedoHistory([]);
     setGameState(nextState);
     soundEngine.playCardSlide();
   };
@@ -181,6 +197,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     activeGame,
     gameState,
     history,
+    canRedo: redoHistory.length > 0,
     selected,
     elapsedSeconds,
     isOutOfMoves,
@@ -201,6 +218,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     clearSelection: () => setSelected(null),
     handleNewGame,
     handleUndo,
+    handleRedo,
     handleBowlingCardClick,
     handleBowlingEndRoll,
     handleCardClickAction,

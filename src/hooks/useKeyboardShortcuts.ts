@@ -3,9 +3,11 @@ import { useEffect } from 'react';
 interface ShortcutHandlers {
   anyModalOpen: boolean;
   canUndo: boolean;
+  canRedo: boolean;
   canAutoComplete: boolean;
   canHint: boolean;
   onUndo: () => void;
+  onRedo: () => void;
   onAutoComplete: () => void;
   onHint: () => void;
   onCloseModals: () => void;
@@ -14,9 +16,11 @@ interface ShortcutHandlers {
 export function useKeyboardShortcuts({
   anyModalOpen,
   canUndo,
+  canRedo,
   canAutoComplete,
   canHint,
   onUndo,
+  onRedo,
   onAutoComplete,
   onHint,
   onCloseModals,
@@ -34,7 +38,12 @@ export function useKeyboardShortcuts({
 
       if (anyModalOpen) return;
 
-      if ((e.key === 'z' || e.key === 'Z') && !e.altKey) {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        if (canRedo) {
+          e.preventDefault();
+          onRedo();
+        }
+      } else if ((e.key === 'z' || e.key === 'Z') && !e.altKey) {
         if (canUndo) {
           e.preventDefault();
           onUndo();
@@ -50,5 +59,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [anyModalOpen, canUndo, canAutoComplete, canHint, onUndo, onAutoComplete, onHint, onCloseModals]);
+  }, [anyModalOpen, canUndo, canRedo, canAutoComplete, canHint, onUndo, onRedo, onAutoComplete, onHint, onCloseModals]);
 }
