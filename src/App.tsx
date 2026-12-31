@@ -122,7 +122,7 @@ export function App() {
   return (
     <div
       style={{ background: activeFelt.backgroundCss }}
-      className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-none transition-colors duration-300"
+      className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-auto transition-colors duration-300"
     >
       <TopBar
         activeGame={engine.activeGame}
