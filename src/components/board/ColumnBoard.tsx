@@ -32,7 +32,7 @@ export const ColumnBoard: React.FC<ColumnBoardProps> = (props) => {
   }
 
   const cardWidthStyle: React.CSSProperties = {
-    width: `clamp(48px, calc((94vw - ${(props.colCount - 1) * 10}px) / ${props.colCount}), 126px)`,
+    width: `clamp(36px, calc((94vw - ${(props.colCount - 1) * 8}px) / ${props.colCount}), 126px)`,
   };
 
   return (

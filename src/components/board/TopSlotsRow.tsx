@@ -82,7 +82,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
         {topCard ? (
           <div
             onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
-            className={`w-full relative z-10 rounded-lg ${
+            className={`w-full touch-none select-none relative z-10 rounded-lg ${
               isBeingDragged ? 'opacity-0' : 'opacity-100'
             } ${isHintSource ? 'ring-2 ring-sky-300 shadow-[0_0_14px_rgba(125,211,252,0.65)]' : ''}`}
           >

@@ -122,7 +122,7 @@ export function App() {
   return (
     <div
       style={{ background: activeFelt.backgroundCss }}
-      className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-none transition-colors duration-300"
+      className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-auto transition-colors duration-300"
     >
       <TopBar
         activeGame={engine.activeGame}
@@ -160,7 +160,7 @@ export function App() {
           engine.canAutoComplete &&
           engine.setAutoCompleting(true)
         }
-        className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5"
+        className="flex-1 w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-4 flex flex-col gap-5 overflow-x-auto overscroll-x-contain"
       >
         {engine.activeGame.layoutMode === 'pyramid' && bowlingCustom ? (
           <BowlingBoard

@@ -72,18 +72,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="min-w-0">
               <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-emerald-200/65">Solitaire Collection</p>
               <h1 className="truncate text-lg font-bold tracking-wide text-amber-100 sm:text-xl">{activeGame.title}</h1>
+              <p className="hidden text-[10px] text-emerald-100/55 sm:block">{activeGame.decks} {activeGame.decks === 1 ? 'Deck' : 'Decks'} • Royal Table Edition</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={onOpenLobby} className={utilityButton + ' border-amber-300/35 bg-amber-300/10 text-amber-100 hover:bg-amber-300/20'} aria-label={`Open game collection, ${ROSTER.length} games`}>
+            <button onClick={onOpenLobby} className={utilityButton + ' border-amber-300/35 bg-amber-300/10 text-amber-100 hover:bg-amber-300/20'} aria-label={`Games (${ROSTER.length})`}>
               <span aria-hidden="true">♣</span> Games <span className="rounded-full bg-amber-200/15 px-1.5 py-0.5 text-[10px]">{ROSTER.length}</span>
             </button>
             <button onClick={onOpenRules} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
               <span aria-hidden="true">ⓘ</span> Rules
             </button>
             <button onClick={onOpenThemes} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
-              <span aria-hidden="true">✦</span> Appearance
+              <span aria-hidden="true">✦</span> Themes
             </button>
           </div>
         </div>
@@ -92,23 +93,23 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-xs sm:px-4">
             {bowlingCustom ? (
               <>
-                <span className="text-emerald-100/65">Frame <strong className="ml-1 text-amber-100">{Math.min(10, bowlingCustom.currentFrame)} / 10</strong></span>
+                <span className="text-emerald-100/65">Frame: <strong className="ml-1 text-amber-100">{Math.min(10, bowlingCustom.currentFrame)} / 10</strong></span>
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Ball <strong className="ml-1 text-amber-100">{bowlingCustom.currentBall}</strong></span>
+                <span className="text-emerald-100/65">Ball: <strong className="ml-1 text-amber-100">{bowlingCustom.currentBall}</strong></span>
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Score <strong className="ml-1 text-amber-200">{bowlingScore}</strong></span>
+                <span className="text-emerald-100/65">Score: <strong className="ml-1 text-amber-200">{bowlingScore}</strong></span>
               </>
             ) : (
               <>
-                <span className="text-emerald-100/65">Moves <strong className="ml-1 tabular-nums text-amber-100">{gameState.moves}</strong></span>
+                <span className="text-emerald-100/65">Moves: <strong className="ml-1 tabular-nums text-amber-100">{gameState.moves}</strong></span>
                 {activeGame.layoutMode === 'wrapping-row' && (
                   <>
                     <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                    <span className="text-emerald-100/65">Piles left <strong className="ml-1 text-amber-100">{rowPilesCount}</strong></span>
+                    <span className="text-emerald-100/65">Piles Left: <strong className="ml-1 text-amber-100">{rowPilesCount}</strong></span>
                   </>
                 )}
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Time <strong className="ml-1 font-mono tabular-nums text-amber-100">{elapsedTimeText}</strong></span>
+                <span className="text-emerald-100/65">Time: <strong className="ml-1 font-mono tabular-nums text-amber-100">{elapsedTimeText}</strong></span>
                 {isOutOfMoves && <span role="status" className="rounded-full bg-rose-400/15 px-2 py-1 font-semibold text-rose-200">No moves left</span>}
               </>
             )}
@@ -132,13 +133,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span aria-hidden="true">＋</span> New deal
             </button>
             <span className="mx-0.5 hidden h-6 w-px bg-white/10 sm:block" />
-            <button onClick={onToggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Turn music off' : 'Turn music on'} className={utilityButton + (musicOn ? ' border-amber-300/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-100/70 hover:bg-white/10')}>
+            <button onClick={onToggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Music On' : 'Music'} className={utilityButton + (musicOn ? ' border-amber-300/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-100/70 hover:bg-white/10')}>
               ♫ <span className="hidden sm:inline">Music</span>{musicOn ? ' On' : ''}
             </button>
-            <button onClick={onToggleSfx} aria-pressed={sfxOn} aria-label={sfxOn ? 'Turn sound effects off' : 'Turn sound effects on'} className={utilityButton + (sfxOn ? ' border-emerald-200/25 bg-emerald-900/70 text-emerald-50' : ' border-white/10 bg-white/5 text-emerald-100/45')}>
+            <button onClick={onToggleSfx} aria-pressed={sfxOn} title={sfxOn ? 'Disable SFX' : 'Enable SFX'} aria-label={sfxOn ? 'SFX On' : 'SFX Off'} className={utilityButton + (sfxOn ? ' border-emerald-200/25 bg-emerald-900/70 text-emerald-50' : ' border-white/10 bg-white/5 text-emerald-100/45')}>
               SFX
             </button>
-            <button onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Unmute all audio' : 'Mute all audio'} className={utilityButton + ' min-w-10 border-white/10 bg-white/5 px-2 text-emerald-50 hover:bg-white/10'}>
+            <button onClick={onToggleMute} aria-pressed={muted} title={muted ? 'Unmute All Audio' : 'Mute All Audio'} aria-label={muted ? 'Unmute all audio' : 'Mute all audio'} className={utilityButton + ' min-w-10 border-white/10 bg-white/5 px-2 text-emerald-50 hover:bg-white/10'}>
               {muted ? '🔇' : '🔊'}
             </button>
           </div>

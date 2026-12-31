@@ -75,7 +75,7 @@ export const BowlingBoard: React.FC<BowlingBoardProps> = ({
                 <div
                   style={cardWidthStyle}
                   onClick={() => !usedThisRoll && topCard && onCardClick(ballPile.id)}
-                  className={`aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${
+                  className={`touch-manipulation aspect-[2.5/3.5] rounded-lg border-2 border-dashed border-amber-400/35 bg-black/25 flex items-center justify-center relative transition-all ${
                     usedThisRoll
                       ? 'opacity-40 cursor-not-allowed'
                       : topCard

@@ -39,6 +39,12 @@ export function usePointerDrag(
   ) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.stopPropagation();
+    if (e.pointerType === 'touch') {
+      e.preventDefault();
+      if (typeof e.currentTarget.setPointerCapture === 'function') {
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Pointer may already be released. */ }
+      }
+    }
 
     if (pile.type === 'stock') {
       onCardClickAction(pile, cardIndex, false);

@@ -88,7 +88,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
 
               <div
                 onPointerDown={(e) => onCardPointerDown(e, pile, topIdx)}
-                className={`w-full relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
+                className={`w-full touch-none select-none relative z-10 ${isBeingDragged ? 'opacity-0' : 'opacity-100'}`}
               >
                 <PlayingCard
                   card={topCard}
