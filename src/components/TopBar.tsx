@@ -17,6 +17,8 @@ interface TopBarProps {
   showingMoves: boolean;
   canAutoComplete: boolean;
   autoCompleting: boolean;
+  autoFoundationEnabled: boolean;
+  canAutoFoundation: boolean;
   musicOn: boolean;
   sfxOn: boolean;
   muted: boolean;
@@ -26,6 +28,7 @@ interface TopBarProps {
   onHint: () => void;
   onToggleMoves: () => void;
   onAutoComplete: () => void;
+  onToggleAutoFoundation: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onNewDeal: () => void;
@@ -51,6 +54,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   showingMoves,
   canAutoComplete,
   autoCompleting,
+  autoFoundationEnabled,
+  canAutoFoundation,
   musicOn,
   sfxOn,
   muted,
@@ -60,6 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onHint,
   onToggleMoves,
   onAutoComplete,
+  onToggleAutoFoundation,
   onUndo,
   onRedo,
   onNewDeal,
@@ -129,6 +135,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             {canAutoComplete && !autoCompleting && (
               <button onClick={onAutoComplete} title="Auto-complete solved board (Space)" className={utilityButton + ' border-amber-200/60 bg-gradient-to-r from-amber-300 to-yellow-500 text-emerald-950 shadow-lg shadow-amber-950/20 hover:brightness-110'}>
                 ✨ Auto-complete
+              </button>
+            )}
+            {canAutoFoundation && (
+              <button onClick={onToggleAutoFoundation} aria-pressed={autoFoundationEnabled} title="Automatically move only conservatively safe cards to foundations" className={utilityButton + (autoFoundationEnabled ? ' border-amber-200/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-50 hover:bg-white/10')}>
+                {autoFoundationEnabled ? '♜ Auto-foundation On' : '♜ Auto-foundation'}
               </button>
             )}
             {canShowMoves && (
