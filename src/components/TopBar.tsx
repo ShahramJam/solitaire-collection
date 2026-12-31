@@ -76,14 +76,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={onOpenLobby} className={utilityButton + ' border-amber-300/35 bg-amber-300/10 text-amber-100 hover:bg-amber-300/20'} aria-label={`Open game collection, ${ROSTER.length} games`}>
+            <button onClick={onOpenLobby} className={utilityButton + ' border-amber-300/35 bg-amber-300/10 text-amber-100 hover:bg-amber-300/20'} aria-label={`Games (${ROSTER.length})`}>
               <span aria-hidden="true">♣</span> Games <span className="rounded-full bg-amber-200/15 px-1.5 py-0.5 text-[10px]">{ROSTER.length}</span>
             </button>
             <button onClick={onOpenRules} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
               <span aria-hidden="true">ⓘ</span> Rules
             </button>
             <button onClick={onOpenThemes} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
-              <span aria-hidden="true">✦</span> Appearance
+              <span aria-hidden="true">✦</span> Themes
             </button>
           </div>
         </div>
@@ -100,15 +100,15 @@ export const TopBar: React.FC<TopBarProps> = ({
               </>
             ) : (
               <>
-                <span className="text-emerald-100/65">Moves <strong className="ml-1 tabular-nums text-amber-100">{gameState.moves}</strong></span>
+                <span className="text-emerald-100/65">Moves: <strong className="ml-1 tabular-nums text-amber-100">{gameState.moves}</strong></span>
                 {activeGame.layoutMode === 'wrapping-row' && (
                   <>
                     <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                    <span className="text-emerald-100/65">Piles left <strong className="ml-1 text-amber-100">{rowPilesCount}</strong></span>
+                    <span className="text-emerald-100/65">Piles Left: <strong className="ml-1 text-amber-100">{rowPilesCount}</strong></span>
                   </>
                 )}
                 <span className="hidden h-4 w-px bg-white/10 sm:block" />
-                <span className="text-emerald-100/65">Time <strong className="ml-1 font-mono tabular-nums text-amber-100">{elapsedTimeText}</strong></span>
+                <span className="text-emerald-100/65">Time: <strong className="ml-1 font-mono tabular-nums text-amber-100">{elapsedTimeText}</strong></span>
                 {isOutOfMoves && <span role="status" className="rounded-full bg-rose-400/15 px-2 py-1 font-semibold text-rose-200">No moves left</span>}
               </>
             )}
