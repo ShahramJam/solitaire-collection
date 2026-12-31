@@ -68,6 +68,7 @@ export function App() {
   const legalMoves = showLegalMoves ? findAvailableMoves(engine.activeGame, engine.gameState) : [];
 
   const handleHint = () => {
+    setShowLegalMoves(false);
     const hint = findNextHintMove(engine.activeGame, engine.gameState);
     if (!hint) return;
     const sourcePile = engine.gameState.piles.find((p) => p.id === hint.sourcePileId);
@@ -133,6 +134,7 @@ export function App() {
     engine.handleNewGame(freecellGame, getDailyChallengeSeed(dailyChallengeDate), dailyChallengeDate);
     drag.resetDrag();
     setHintMove(null);
+    setShowLegalMoves(false);
     setLobbyOpen(false);
     setRulesOpen(false);
     setThemesOpen(false);
