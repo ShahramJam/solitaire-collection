@@ -11,6 +11,7 @@ interface TopBarProps {
   elapsedTimeText: string;
   isOutOfMoves: boolean;
   canUndo: boolean;
+  canRedo: boolean;
   canHint: boolean;
   canAutoComplete: boolean;
   autoCompleting: boolean;
@@ -23,6 +24,7 @@ interface TopBarProps {
   onHint: () => void;
   onAutoComplete: () => void;
   onUndo: () => void;
+  onRedo: () => void;
   onNewDeal: () => void;
   onToggleMusic: () => void;
   onToggleSfx: () => void;
@@ -40,6 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   elapsedTimeText,
   isOutOfMoves,
   canUndo,
+  canRedo,
   canHint,
   canAutoComplete,
   autoCompleting,
@@ -52,6 +55,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onHint,
   onAutoComplete,
   onUndo,
+  onRedo,
   onNewDeal,
   onToggleMusic,
   onToggleSfx,
@@ -128,6 +132,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
             <button onClick={onUndo} disabled={!canUndo} title="Undo last move (Z)" className={utilityButton + ' border-white/10 bg-white/5 text-emerald-50 hover:bg-white/10'}>
               ↶ Undo
+            </button>
+            <button onClick={onRedo} disabled={!canRedo} title="Redo last undone move (Ctrl+Y)" className={utilityButton + ' border-white/10 bg-white/5 text-emerald-50 hover:bg-white/10'}>
+              ↷ Redo
             </button>
             <button onClick={onNewDeal} className={utilityButton + ' border-amber-200/50 bg-amber-500 text-emerald-950 shadow-md shadow-amber-950/20 hover:bg-amber-400'}>
               <span aria-hidden="true">＋</span> New deal
