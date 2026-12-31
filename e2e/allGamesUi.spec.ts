@@ -103,8 +103,8 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('./');
 
-    const firstLabel = page.locator('.card-slot-label').first();
-    await expect(firstLabel).toHaveText('A');
+    const firstLabel = page.locator('.card-slot-label').filter({ hasText: /^A$/ }).first();
+    await expect(firstLabel).toBeVisible();
 
     const desktopFontSize = await firstLabel.evaluate((el) =>
       parseFloat(window.getComputedStyle(el).fontSize)
@@ -118,7 +118,7 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     expect(mobileFontSize).toBeLessThan(desktopFontSize);
 
     // Ensure label never overflows outside its parent slot box on mobile
-    const slotBox = await page.locator('.card-slot').first().boundingBox();
+    const slotBox = await page.locator('.card-slot').filter({ has: firstLabel }).first().boundingBox();
     const labelBox = await firstLabel.boundingBox();
     expect(slotBox).not.toBeNull();
     expect(labelBox).not.toBeNull();
