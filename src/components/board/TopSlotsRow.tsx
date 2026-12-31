@@ -38,7 +38,6 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
     Array.of('stock', 'waste', 'freecell', 'reserve').includes(p.type)
   );
   const foundationPiles = gameState.piles.filter((p) => p.type === 'foundation');
-  const shouldSplitRows = leftTopPiles.length + foundationPiles.length > colCount + 1;
   const isDraggingActive = Boolean(pointerDrag?.hasMoved);
 
   const renderSlot = (pile: Pile, isFoundation: boolean) => {
@@ -114,31 +113,15 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
   };
 
   return (
-    <section
-      style={
-        shouldSplitRows
-          ? { maxWidth: '100%' }
-          : {
-              width: `calc(${colCount} * (${cardWidthStyle.width}) + ${(colCount - 1) * 10}px)`,
-              maxWidth: '100%',
-            }
-      }
-      className={`mx-auto flex gap-2.5 ${
-        shouldSplitRows ? 'flex-col items-center' : 'flex-nowrap items-center justify-between'
-      }`}
-    >
-      <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
-        {foundationPiles.map((pile) => renderSlot(pile, true))}
-      </div>
+    <section className="mx-auto flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2">
       {leftTopPiles.length > 0 && (
-        <div
-          className={`flex flex-nowrap items-center justify-start gap-1.5 sm:gap-2 ${
-            shouldSplitRows ? '' : 'order-first shrink-0'
-          }`}
-        >
+        <div className="flex max-w-full flex-wrap items-center justify-start gap-1.5 sm:gap-2">
           {leftTopPiles.map((pile) => renderSlot(pile, false))}
         </div>
       )}
+      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        {foundationPiles.map((pile) => renderSlot(pile, true))}
+      </div>
     </section>
   );
 };
