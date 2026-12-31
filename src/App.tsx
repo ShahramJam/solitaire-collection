@@ -170,6 +170,8 @@ export function App() {
         onToggleMoves={() => { setShowLegalMoves((value) => !value); setHintMove(null); }}
         canAutoComplete={engine.canAutoComplete}
         autoCompleting={engine.autoCompleting}
+        autoFoundationEnabled={engine.autoFoundationEnabled}
+        canAutoFoundation={engine.activeGame.layoutMode === 'columns' && engine.gameState.piles.some((pile) => pile.type === 'foundation')}
         musicOn={musicOn}
         sfxOn={sfxOn}
         muted={muted}
@@ -177,7 +179,8 @@ export function App() {
         onOpenRules={() => setRulesOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
         onHint={handleHint}
-        onAutoComplete={() => engine.setAutoCompleting(true)}
+        onAutoComplete={() => { engine.setAutoFoundationEnabled(false); engine.setAutoCompleting(true); }}
+        onToggleAutoFoundation={() => { engine.setAutoCompleting(false); engine.setAutoFoundationEnabled((enabled) => !enabled); }}
         onUndo={() => {
           engine.handleUndo();
           drag.resetDrag();
