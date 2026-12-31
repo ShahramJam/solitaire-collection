@@ -118,6 +118,9 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
 
       expect(screen.getByRole('heading', { name: entry.title })).toBeTruthy();
 
+      const redoBtn = screen.getByRole('button', { name: /Redo/i }) as HTMLButtonElement;
+      expect(redoBtn.disabled).toBe(true);
+
       if (entry.id === 'bowling') {
         const frontPin = container.querySelector('main div.cursor-pointer') as HTMLElement;
         expect(frontPin).toBeTruthy();
@@ -125,6 +128,10 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
         expect(screen.getByText(/Selected Sum:/i)).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /End Roll/i }));
+        expect(screen.getByText(/Frame 1 • Ball 2/i)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /Undo/i }));
+        expect(redoBtn.disabled).toBe(false);
+        fireEvent.click(redoBtn);
         expect(screen.getByText(/Frame 1 • Ball 2/i)).toBeTruthy();
       } else {
         const hintBtn = screen.getByRole('button', { name: /Hint/i });
@@ -137,6 +144,11 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
           const undoBtn = screen.getByRole('button', { name: /Undo/i }) as HTMLButtonElement;
           expect(undoBtn.disabled).toBe(false);
 
+          fireEvent.click(undoBtn);
+          expect(undoBtn.disabled).toBe(true);
+          expect(redoBtn.disabled).toBe(false);
+          fireEvent.click(redoBtn);
+          expect(undoBtn.disabled).toBe(false);
           fireEvent.click(undoBtn);
           expect(undoBtn.disabled).toBe(true);
         }
