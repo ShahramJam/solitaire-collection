@@ -95,4 +95,34 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     expect(savedFelt).toBe('burgundy');
     expect(savedBack).toBe('imperial-crimson');
   });
+
+
+  test('scales foundation placeholder labels responsively between desktop and mobile viewports', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./');
+
+    const firstLabel = page.locator('.card-slot-label').first();
+    await expect(firstLabel).toHaveText('A');
+
+    const desktopFontSize = await firstLabel.evaluate((el) =>
+      parseFloat(window.getComputedStyle(el).fontSize)
+    );
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const mobileFontSize = await firstLabel.evaluate((el) =>
+      parseFloat(window.getComputedStyle(el).fontSize)
+    );
+
+    expect(mobileFontSize).toBeLessThan(desktopFontSize);
+
+    // Ensure label never overflows outside its parent slot box on mobile
+    const slotBox = await page.locator('.card-slot').first().boundingBox();
+    const labelBox = await firstLabel.boundingBox();
+    expect(slotBox).not.toBeNull();
+    expect(labelBox).not.toBeNull();
+    expect(labelBox!.width).toBeLessThanOrEqual(slotBox!.width + 1);
+  });
+
 });
