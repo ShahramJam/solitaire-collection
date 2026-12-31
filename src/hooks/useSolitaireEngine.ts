@@ -3,6 +3,7 @@ import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
 import { clearAllStats, loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
+import { finishGameSession, startGameSession } from '../gameHistory';
 import { loadDailyChallengeProgress, recordDailyChallengeWin, type DailyChallengeProgress } from '../dailyChallenge';
 import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
 import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
@@ -23,6 +24,7 @@ export function useSolitaireEngine(isPaused: boolean) {
   const [activeDailyChallengeDate, setActiveDailyChallengeDate] = useState<string | null>(null);
   const activeDailyChallengeDateRef = useRef<string | null>(null);
   const hasRecordedWinRef = useRef(false);
+  const activeSessionIdRef = useRef<string | null>(null);
 
   const isOutOfMoves = useMemo(
     () => !gameState.won && activeGame.layoutMode !== 'pyramid' && !checkHasAnyMoves(activeGame, gameState),
@@ -44,6 +46,7 @@ export function useSolitaireEngine(isPaused: boolean) {
     if (nextWon && !hasRecordedWinRef.current) {
       hasRecordedWinRef.current = true;
       setStats(recordGameWin(activeGame.id, elapsedSeconds, nextMoves));
+      finishGameSession(activeSessionIdRef.current, { elapsedSeconds, moves: nextMoves });
       if (activeDailyChallengeDateRef.current) {
         setDailyChallengeProgress(recordDailyChallengeWin(activeDailyChallengeDateRef.current));
       }
