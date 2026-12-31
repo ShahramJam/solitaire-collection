@@ -74,7 +74,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           <div className="relative flex items-start justify-between gap-4">
             <div>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-100/60">The Royal Table</p>
-              <h2 className="text-2xl font-bold tracking-tight text-amber-100 sm:text-3xl">Choose your next game</h2>
+              <h2 aria-label="Solitaire Collection Lobby" className="text-2xl font-bold tracking-tight text-amber-100 sm:text-3xl">Choose your next game</h2>
               <p className="mt-1 text-xs text-emerald-100/70 sm:text-sm">Four deck collections. Fourteen ways to play.</p>
             </div>
             <button
