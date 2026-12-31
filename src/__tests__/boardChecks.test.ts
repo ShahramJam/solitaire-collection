@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { klondikeGame } from '../games/klondike';
 import type { Card, GameState } from '../types';
-import { checkCanAutoComplete, findNextHintMove } from '../utils/boardChecks';
+import { checkCanAutoComplete, findAvailableMoves, findNextHintMove } from '../utils/boardChecks';
 
 const makeCard = (
   id: string,
@@ -36,6 +36,27 @@ describe('Board Checks (Hints & Auto-Complete)', () => {
       cardIndex: 0,
       targetPileId: 'foundation-0',
     });
+  });
+
+  it('returns legal card moves and actionable stock moves without mutating the deal', () => {
+    const state = klondikeGame.setup(42);
+    const before = JSON.stringify(state);
+    const moves = findAvailableMoves(klondikeGame, state);
+    expect(moves.length).toBeGreaterThan(0);
+    for (const move of moves) {
+      const source = state.piles.find((pile) => pile.id === move.sourcePileId)!;
+      if (source.type === 'stock') {
+        expect(klondikeGame.onCardClick(state, source.id, move.cardIndex, false).moved).toBe(true);
+      } else {
+        expect(klondikeGame.canDrop(state, move.sourcePileId, move.cardIndex, move.targetPileId)).toBe(true);
+      }
+    }
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it('does not report moves for a completed deal', () => {
+    const state: GameState = { moves: 0, won: true, piles: [] };
+    expect(findAvailableMoves(klondikeGame, state)).toEqual([]);
   });
 
   it('enables Auto-Complete only when Stock/Waste are empty and all columns are face-up & sorted', () => {
