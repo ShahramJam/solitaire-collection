@@ -4,12 +4,15 @@ import { ColumnBoard } from './components/board/ColumnBoard';
 import { BowlingBoard } from './components/bowling/BowlingBoard';
 import { PlayingCard } from './components/card/Card';
 import { LobbyModal } from './components/modals/LobbyModal';
+import { DailyChallengeBanner } from './components/DailyChallengeBanner';
 import { OutOfMovesModal } from './components/modals/OutOfMovesModal';
 import { RulesModal } from './components/modals/RulesModal';
 import { VictoryModal } from './components/modals/VictoryModal';
 import { ThemeModal } from './components/ThemeModal';
 import { TopBar } from './components/TopBar';
 import type { BowlingCustomState } from './games/bowlingSolitaire';
+import { freecellGame } from './games/freecell';
+import { getDailyChallengeDate, getDailyChallengeSeed } from './dailyChallenge';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
@@ -43,6 +46,8 @@ export function App() {
   const activeFelt = FELT_THEMES.find((f) => f.id === feltThemeId) || FELT_THEMES.at(0)!;
   const anyModalOpen = rulesOpen || lobbyOpen || themesOpen;
   const engine = useSolitaireEngine(anyModalOpen);
+  const dailyChallengeDate = getDailyChallengeDate();
+  const dailyChallengeCompleted = engine.dailyChallengeProgress.completedDates.includes(dailyChallengeDate);
   const drag = usePointerDrag(
     engine.activeGame,
     engine.gameState,
@@ -109,6 +114,15 @@ export function App() {
     setThemesOpen(false);
   };
 
+  const startDailyChallenge = () => {
+    engine.handleNewGame(freecellGame, getDailyChallengeSeed(dailyChallengeDate), dailyChallengeDate);
+    drag.resetDrag();
+    setHintMove(null);
+    setLobbyOpen(false);
+    setRulesOpen(false);
+    setThemesOpen(false);
+  };
+
   const tableauCount = engine.gameState.piles.filter((p) => p.type === 'tableau').length;
   const rowPilesCount = engine.gameState.piles.filter((p) => p.type === 'row').length;
   const colCount = Math.max(engine.activeGame.maxColumns, tableauCount, 7);
@@ -153,6 +167,15 @@ export function App() {
         onToggleSfx={() => setSfxOn(soundEngine.toggleSfx())}
         onToggleMute={() => setMuted(soundEngine.toggleMute())}
       />
+
+      <div className="w-full px-3 pt-3 sm:px-5">
+        <DailyChallengeBanner
+          date={dailyChallengeDate}
+          currentStreak={engine.dailyChallengeProgress.currentStreak}
+          completed={dailyChallengeCompleted}
+          onPlay={startDailyChallenge}
+        />
+      </div>
 
       <main
         onDoubleClick={() =>
@@ -255,6 +278,7 @@ export function App() {
         gameState={engine.gameState}
         elapsedTimeText={formatTime(engine.elapsedSeconds)}
         bowlingCustom={bowlingCustom}
+        dailyChallengeCompleted={Boolean(engine.activeDailyChallengeDate && engine.dailyChallengeProgress.completedDates.includes(engine.activeDailyChallengeDate))}
         onNewDeal={() => selectAndStartGame(engine.activeGame)}
         onOpenLobby={() => setLobbyOpen(true)}
       />
