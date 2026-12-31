@@ -3,20 +3,68 @@ export interface GameStats {
   bestTimeSeconds: number | null;
   fewestMoves: number | null;
   bestBowlingScore: number | null;
+  dealsStarted?: number;
+  lastPlayedAt?: string;
 }
 
 export type StatsMap = Record<string, GameStats>;
 
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  progress: number;
+  target: number;
+  unlocked: boolean;
+}
+
 const STORAGE_KEY = 'solitaire-collection-stats-v1';
+
+const emptyGameStats = (): GameStats => ({
+  wins: 0,
+  bestTimeSeconds: null,
+  fewestMoves: null,
+  bestBowlingScore: null,
+  dealsStarted: 0,
+});
 
 export function loadAllStats(): StatsMap {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as StatsMap;
+    const parsed = JSON.parse(raw) as StatsMap;
+    return Object.fromEntries(
+      Object.entries(parsed).map(([id, value]) => [
+        id,
+        { ...emptyGameStats(), ...value, dealsStarted: value.dealsStarted ?? value.wins ?? 0 },
+      ])
+    );
   } catch {
     return {};
   }
+}
+
+function saveStats(updated: StatsMap): StatsMap {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // Keep the current session usable when browser storage is full or unavailable.
+  }
+  return updated;
+}
+
+export function recordGameStarted(gameId: string): StatsMap {
+  const all = loadAllStats();
+  const prev = { ...emptyGameStats(), ...all[gameId] };
+  return saveStats({
+    ...all,
+    [gameId]: {
+      ...prev,
+      dealsStarted: (prev.dealsStarted ?? 0) + 1,
+      lastPlayedAt: new Date().toISOString(),
+    },
+  });
 }
 
 export function recordGameWin(
@@ -26,27 +74,23 @@ export function recordGameWin(
   bowlingScore?: number
 ): StatsMap {
   const all = loadAllStats();
-  const prev: GameStats = all[gameId] || {
-    wins: 0,
-    bestTimeSeconds: null,
-    fewestMoves: null,
-    bestBowlingScore: null,
-  };
+  const prev: GameStats = { ...emptyGameStats(), ...all[gameId] };
 
   const next: GameStats = {
+    ...prev,
     wins: prev.wins + 1,
     bestTimeSeconds:
       bowlingScore !== undefined
         ? prev.bestTimeSeconds
         : prev.bestTimeSeconds === null
-        ? elapsedSeconds
-        : Math.min(prev.bestTimeSeconds, elapsedSeconds),
+          ? elapsedSeconds
+          : Math.min(prev.bestTimeSeconds, elapsedSeconds),
     fewestMoves:
       bowlingScore !== undefined
         ? prev.fewestMoves
         : prev.fewestMoves === null
-        ? moves
-        : Math.min(prev.fewestMoves, moves),
+          ? moves
+          : Math.min(prev.fewestMoves, moves),
     bestBowlingScore:
       bowlingScore !== undefined
         ? prev.bestBowlingScore === null
@@ -55,20 +99,46 @@ export function recordGameWin(
         : prev.bestBowlingScore,
   };
 
-  const updated: StatsMap = { ...all, [gameId]: next };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  } catch {
-    // Ignore storage quota errors
-  }
-  return updated;
+  return saveStats({ ...all, [gameId]: next });
+}
+
+export function getAchievementProgress(stats: StatsMap): Achievement[] {
+  const entries = Object.values(stats);
+  const totalWins = entries.reduce((sum, game) => sum + game.wins, 0);
+  const distinctGamesWon = entries.filter((game) => game.wins > 0).length;
+  const bestBowling = stats.bowling?.bestBowlingScore ?? 0;
+
+  const items: Achievement[] = [
+    { id: 'first-win', title: 'First Victory', description: 'Win your first solitaire game.', icon: '🏆', progress: totalWins, target: 1, unlocked: totalWins >= 1 },
+    { id: 'five-wins', title: 'On a Roll', description: 'Win five games across the collection.', icon: '🔥', progress: totalWins, target: 5, unlocked: totalWins >= 5 },
+    { id: 'ten-wins', title: 'Table Regular', description: 'Collect ten victories.', icon: '⭐', progress: totalWins, target: 10, unlocked: totalWins >= 10 },
+    { id: 'three-variants', title: 'Variety Player', description: 'Win three different game variants.', icon: '🃏', progress: distinctGamesWon, target: 3, unlocked: distinctGamesWon >= 3 },
+    { id: 'bowling-100', title: 'Perfect Frame', description: 'Score 100 or more in Bowling Solitaire.', icon: '🎳', progress: bestBowling, target: 100, unlocked: bestBowling >= 100 },
+  ];
+
+  return items;
+}
+
+export function getCollectionSummary(stats: StatsMap) {
+  const entries = Object.values(stats);
+  const totalWins = entries.reduce((sum, game) => sum + game.wins, 0);
+  const totalDeals = entries.reduce((sum, game) => sum + (game.dealsStarted ?? game.wins), 0);
+  const gamesWon = entries.filter((game) => game.wins > 0).length;
+  const achievements = getAchievementProgress(stats);
+  return {
+    totalWins,
+    totalDeals,
+    gamesWon,
+    unlockedAchievements: achievements.filter((item) => item.unlocked).length,
+    achievementCount: achievements.length,
+  };
 }
 
 export function clearAllStats(): StatsMap {
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Ignore
+    // Ignore storage errors.
   }
   return {};
 }
