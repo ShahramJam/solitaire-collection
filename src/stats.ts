@@ -79,6 +79,7 @@ export function recordGameWin(
   const next: GameStats = {
     ...prev,
     wins: prev.wins + 1,
+    dealsStarted: Math.max(prev.dealsStarted ?? 0, prev.wins + 1),
     bestTimeSeconds:
       bowlingScore !== undefined
         ? prev.bestTimeSeconds
