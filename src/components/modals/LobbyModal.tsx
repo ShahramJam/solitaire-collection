@@ -86,7 +86,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
             </button>
           </div>
 
-          <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
               <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Victories</p>
               <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.totalWins}</p>
@@ -102,6 +102,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
             <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
               <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Trophies</p>
               <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.unlockedAchievements}<span className="ml-1 text-xs font-medium text-emerald-100/50">/ {summary.achievementCount}</span></p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Win rate</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.winRatePercent}%</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-emerald-100/55">Daily streak</p>
+              <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-100">{summary.currentDailyStreak}<span className="ml-1 text-xs font-medium text-emerald-100/50">days</span></p>
             </div>
           </div>
         </div>
