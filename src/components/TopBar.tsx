@@ -29,6 +29,9 @@ interface TopBarProps {
   onToggleMute: () => void;
 }
 
+const utilityButton =
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold tracking-wide transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950 disabled:cursor-not-allowed disabled:opacity-40';
+
 export const TopBar: React.FC<TopBarProps> = ({
   activeGame,
   gameState,
@@ -54,160 +57,92 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleSfx,
   onToggleMute,
 }) => {
+  const bowlingScore = bowlingCustom
+    ? [...bowlingCustom.frames].reverse().find((frame) => frame.cumulativeScore !== null)?.cumulativeScore ?? 0
+    : 0;
+
   return (
-    <header className="w-full bg-emerald-950/85 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg z-20">
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <button
-          onClick={onOpenLobby}
-          className="px-3.5 py-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold text-sm flex items-center gap-2 transition cursor-pointer"
-        >
-          <span>♠</span>
-          <span>Games ({ROSTER.length})</span>
-        </button>
-        <button
-          onClick={onOpenRules}
-          className="px-3 py-1.5 rounded-md bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/40 text-amber-200 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer"
-        >
-          <span>?</span>
-          <span>Rules</span>
-        </button>
-        <button
-          onClick={onOpenThemes}
-          className="px-3 py-1.5 rounded-md bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/40 text-amber-200 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer"
-        >
-          <span>🎨</span>
-          <span>Themes</span>
-        </button>
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-amber-300 tracking-wide leading-tight">
-            {activeGame.title}
-          </h1>
-          <p className="text-[11px] text-emerald-200/80 hidden sm:block">
-            {activeGame.decks} {activeGame.decks === 1 ? 'Deck' : 'Decks'} • Royal Table Edition
-          </p>
+    <header className="sticky top-0 z-30 w-full border-b border-amber-300/20 bg-[#062d23]/90 px-3 py-3 shadow-[0_12px_35px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:px-5">
+      <div className="mx-auto flex w-full max-w-[1750px] flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/40 bg-gradient-to-br from-amber-300/20 to-amber-700/10 text-2xl text-amber-200 shadow-inner" aria-hidden="true">
+              ♠
+            </div>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-emerald-200/65">Solitaire Collection</p>
+              <h1 className="truncate text-lg font-bold tracking-wide text-amber-100 sm:text-xl">{activeGame.title}</h1>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={onOpenLobby} className={utilityButton + ' border-amber-300/35 bg-amber-300/10 text-amber-100 hover:bg-amber-300/20'} aria-label={`Open game collection, ${ROSTER.length} games`}>
+              <span aria-hidden="true">♣</span> Games <span className="rounded-full bg-amber-200/15 px-1.5 py-0.5 text-[10px]">{ROSTER.length}</span>
+            </button>
+            <button onClick={onOpenRules} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
+              <span aria-hidden="true">ⓘ</span> Rules
+            </button>
+            <button onClick={onOpenThemes} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
+              <span aria-hidden="true">✦</span> Appearance
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div className="flex items-center gap-4 text-xs sm:text-sm bg-black/25 px-3.5 py-1.5 rounded-full border border-amber-500/20">
-        {bowlingCustom ? (
-          <>
-            <div>
-              <span className="text-emerald-300/80 mr-1">Frame:</span>
-              <span className="font-bold text-amber-200">
-                {Math.min(10, bowlingCustom.currentFrame)} / 10
-              </span>
-            </div>
-            <div className="h-3.5 w-px bg-amber-500/30" />
-            <div>
-              <span className="text-emerald-300/80 mr-1">Ball:</span>
-              <span className="font-bold text-amber-200">{bowlingCustom.currentBall}</span>
-            </div>
-            <div className="h-3.5 w-px bg-amber-500/30" />
-            <div>
-              <span className="text-emerald-300/80 mr-1">Score:</span>
-              <span className="font-bold text-amber-300">
-                {[...bowlingCustom.frames]
-                  .reverse()
-                  .find((f) => f.cumulativeScore !== null)?.cumulativeScore ?? 0}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            <div>
-              <span className="text-emerald-300/80 mr-1">Moves:</span>
-              <span className="font-bold text-amber-200">{gameState.moves}</span>
-            </div>
-            {activeGame.layoutMode === 'wrapping-row' && (
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-xs sm:px-4">
+            {bowlingCustom ? (
               <>
-                <div className="h-3.5 w-px bg-amber-500/30" />
-                <div>
-                  <span className="text-emerald-300/80 mr-1">Piles Left:</span>
-                  <span className="font-bold text-amber-200">{rowPilesCount}</span>
-                </div>
+                <span className="text-emerald-100/65">Frame <strong className="ml-1 text-amber-100">{Math.min(10, bowlingCustom.currentFrame)} / 10</strong></span>
+                <span className="hidden h-4 w-px bg-white/10 sm:block" />
+                <span className="text-emerald-100/65">Ball <strong className="ml-1 text-amber-100">{bowlingCustom.currentBall}</strong></span>
+                <span className="hidden h-4 w-px bg-white/10 sm:block" />
+                <span className="text-emerald-100/65">Score <strong className="ml-1 text-amber-200">{bowlingScore}</strong></span>
+              </>
+            ) : (
+              <>
+                <span className="text-emerald-100/65">Moves <strong className="ml-1 tabular-nums text-amber-100">{gameState.moves}</strong></span>
+                {activeGame.layoutMode === 'wrapping-row' && (
+                  <>
+                    <span className="hidden h-4 w-px bg-white/10 sm:block" />
+                    <span className="text-emerald-100/65">Piles left <strong className="ml-1 text-amber-100">{rowPilesCount}</strong></span>
+                  </>
+                )}
+                <span className="hidden h-4 w-px bg-white/10 sm:block" />
+                <span className="text-emerald-100/65">Time <strong className="ml-1 font-mono tabular-nums text-amber-100">{elapsedTimeText}</strong></span>
+                {isOutOfMoves && <span role="status" className="rounded-full bg-rose-400/15 px-2 py-1 font-semibold text-rose-200">No moves left</span>}
               </>
             )}
-            <div className="h-3.5 w-px bg-amber-500/30" />
-            <div>
-              <span className="text-emerald-300/80 mr-1">Time:</span>
-              <span className="font-bold text-amber-200 font-mono">{elapsedTimeText}</span>
-            </div>
-            {isOutOfMoves && (
-              <>
-                <div className="h-3.5 w-px bg-amber-500/30" />
-                <span className="text-rose-300 font-semibold text-xs">No Moves Left</span>
-              </>
-            )}
-          </>
-        )}
-      </div>
+          </div>
 
-      <div className="flex items-center gap-2">
-        {canAutoComplete && !autoCompleting && (
-          <button
-            onClick={onAutoComplete}
-            title="Auto-Complete Solved Board (Space)"
-            className="px-3.5 py-1.5 rounded bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-emerald-950 font-bold text-xs sm:text-sm shadow-lg animate-pulse cursor-pointer"
-          >
-            ✨ Auto-Complete
-          </button>
-        )}
-        {canHint && (
-          <button
-            onClick={onHint}
-            disabled={isOutOfMoves || gameState.won}
-            title="Highlight a Legal Move (H)"
-            className="px-3 py-1.5 rounded bg-emerald-900/90 hover:bg-emerald-800 disabled:opacity-40 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer disabled:cursor-not-allowed"
-          >
-            💡 Hint
-          </button>
-        )}
-        <button
-          onClick={onUndo}
-          disabled={!canUndo}
-          title="Undo Last Move (Z)"
-          className="px-3 py-1.5 rounded bg-emerald-900/90 hover:bg-emerald-800 disabled:opacity-40 border border-amber-500/30 text-xs sm:text-sm font-medium transition cursor-pointer disabled:cursor-not-allowed"
-        >
-          ↩ Undo
-        </button>
-        <button
-          onClick={onNewDeal}
-          className="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs sm:text-sm shadow transition cursor-pointer"
-        >
-          New Deal
-        </button>
-        <button
-          onClick={onToggleMusic}
-          className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
-            musicOn
-              ? 'bg-amber-500/30 border-amber-400 text-amber-200'
-              : 'bg-emerald-900/70 border-amber-500/20 text-emerald-200/70'
-          }`}
-        >
-          {musicOn ? '🎵 Music On' : '🎵 Music'}
-        </button>
-        <button
-          onClick={onToggleSfx}
-          title={sfxOn ? 'Disable SFX' : 'Enable SFX'}
-          className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
-            sfxOn
-              ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
-              : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
-          }`}
-        >
-          SFX
-        </button>
-        <button
-          onClick={onToggleMute}
-          title={muted ? 'Unmute All Audio' : 'Mute All Audio'}
-          className={`px-2.5 py-1.5 rounded border text-xs sm:text-sm transition cursor-pointer ${
-            !muted
-              ? 'bg-emerald-800/80 border-amber-400/40 text-amber-100'
-              : 'bg-emerald-950/60 border-amber-500/20 text-emerald-400/50'
-          }`}
-        >
-          {muted ? '🔇' : '🔊'}
-        </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canAutoComplete && !autoCompleting && (
+              <button onClick={onAutoComplete} title="Auto-complete solved board (Space)" className={utilityButton + ' border-amber-200/60 bg-gradient-to-r from-amber-300 to-yellow-500 text-emerald-950 shadow-lg shadow-amber-950/20 hover:brightness-110'}>
+                ✨ Auto-complete
+              </button>
+            )}
+            {canHint && (
+              <button onClick={onHint} disabled={isOutOfMoves || gameState.won} title="Highlight a legal move (H)" className={utilityButton + ' border-emerald-200/20 bg-emerald-900/70 text-emerald-50 hover:border-emerald-200/40 hover:bg-emerald-800'}>
+                💡 Hint
+              </button>
+            )}
+            <button onClick={onUndo} disabled={!canUndo} title="Undo last move (Z)" className={utilityButton + ' border-white/10 bg-white/5 text-emerald-50 hover:bg-white/10'}>
+              ↶ Undo
+            </button>
+            <button onClick={onNewDeal} className={utilityButton + ' border-amber-200/50 bg-amber-500 text-emerald-950 shadow-md shadow-amber-950/20 hover:bg-amber-400'}>
+              <span aria-hidden="true">＋</span> New deal
+            </button>
+            <span className="mx-0.5 hidden h-6 w-px bg-white/10 sm:block" />
+            <button onClick={onToggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Turn music off' : 'Turn music on'} className={utilityButton + (musicOn ? ' border-amber-300/50 bg-amber-300/15 text-amber-100' : ' border-white/10 bg-white/5 text-emerald-100/70 hover:bg-white/10')}>
+              ♫ <span className="hidden sm:inline">Music</span>{musicOn ? ' On' : ''}
+            </button>
+            <button onClick={onToggleSfx} aria-pressed={sfxOn} aria-label={sfxOn ? 'Turn sound effects off' : 'Turn sound effects on'} className={utilityButton + (sfxOn ? ' border-emerald-200/25 bg-emerald-900/70 text-emerald-50' : ' border-white/10 bg-white/5 text-emerald-100/45')}>
+              SFX
+            </button>
+            <button onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Unmute all audio' : 'Mute all audio'} className={utilityButton + ' min-w-10 border-white/10 bg-white/5 px-2 text-emerald-50 hover:bg-white/10'}>
+              {muted ? '🔇' : '🔊'}
+            </button>
+          </div>
+        </div>
       </div>
     </header>
   );
