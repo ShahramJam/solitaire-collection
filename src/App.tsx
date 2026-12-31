@@ -19,7 +19,7 @@ import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
 import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from './themes';
 import type { GameDefinition } from './types';
-import { findAvailableMoves, findNextHintMove, type HintMove } from './utils/boardChecks';
+import { findAvailableMoves, findBestHintMove, type HintMove } from './utils/boardChecks';
 import { explainHintMove } from './utils/hintExplanations';
 
 function loadFeltThemeId(): FeltThemeId {
@@ -69,7 +69,7 @@ export function App() {
 
   const handleHint = () => {
     setShowLegalMoves(false);
-    const hint = findNextHintMove(engine.activeGame, engine.gameState);
+    const hint = findBestHintMove(engine.activeGame, engine.gameState);
     if (!hint) return;
     const sourcePile = engine.gameState.piles.find((p) => p.id === hint.sourcePileId);
     if (!sourcePile) return;
@@ -254,7 +254,7 @@ export function App() {
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-30 w-[min(92vw,460px)] -translate-x-1/2" role="status" aria-live="polite">
           <div className="pointer-events-auto rounded-xl border border-emerald-200/25 bg-[#062d23]/95 px-4 py-3 text-sm text-emerald-50 shadow-2xl backdrop-blur-xl">
             <strong className="text-amber-200">{legalMoves.length} available {legalMoves.length === 1 ? 'move' : 'moves'}</strong>
-            <p className="mt-1 text-xs text-emerald-100/65">{legalMoves.length ? 'Highlighted cards can move; highlighted piles are valid destinations.' : 'No legal moves are available. Undo a move or start a new deal.'}</p>
+            <p className="mt-1 text-xs text-emerald-100/65">{legalMoves.length ? 'Highlighted cards can move; highlighted piles are valid destinations.' : 'No currently legal moves are available. This does not prove the deal is unwinnable. Try Undo if available, or start a new deal.'}</p>
           </div>
         </div>
       )}
