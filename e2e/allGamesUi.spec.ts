@@ -160,11 +160,16 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
     await page.goto('./');
     const slots = page.locator('main > .board-scroll-region > div > section').first();
     await expect(slots).toBeVisible();
-    const groups = await slots.locator(':scope > div').evaluateAll((els) =>
-      els.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
-    );
-    expect(groups.length).toBe(2);
-    expect(groups.every((group) => group.width <= slots.evaluate((el) => el.getBoundingClientRect().width))).toBeTruthy();
+    const layout = await slots.evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      groups: Array.from(el.children).map((group) => ({
+        width: group.getBoundingClientRect().width,
+        height: group.getBoundingClientRect().height,
+      })),
+    }));
+    expect(layout.groups.length).toBe(2);
+    expect(layout.groups.every((group) => group.width <= layout.width + 1)).toBeTruthy();
+    expect(layout.groups.some((group) => group.height > 100)).toBeTruthy();
   });
 
 });
