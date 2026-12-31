@@ -14,11 +14,15 @@ interface LobbyModalProps {
   stats: StatsMap;
   onSelectGame: (game: GameDefinition) => void;
   onResetStats: () => void;
+  favoriteGameIds: string[];
+  recentGameIds: string[];
+  onToggleFavorite: (gameId: string) => void;
   onClose: () => void;
 }
 
 type LobbyTab = 'games' | 'achievements';
 type DeckFilter = 'all' | '1' | '2' | '3' | '4';
+type CollectionFilter = 'all' | 'favorites' | 'recent';
 
 const deckLabels: Record<DeckFilter, string> = {
   all: 'All tables',
@@ -34,11 +38,15 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   stats,
   onSelectGame,
   onResetStats,
+  favoriteGameIds,
+  recentGameIds,
+  onToggleFavorite,
   onClose,
 }) => {
   const [tab, setTab] = useState<LobbyTab>('games');
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
   const [search, setSearch] = useState('');
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all');
 
   const summary = useMemo(() => getCollectionSummary(stats), [stats]);
   const achievements = useMemo(() => getAchievementProgress(stats), [stats]);
@@ -46,13 +54,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
     const term = search.trim().toLowerCase();
     return ROSTER.filter((entry) => {
       const matchesDeck = deckFilter === 'all' || String(entry.decks) === deckFilter;
+      const matchesCollection = collectionFilter === 'all' || (collectionFilter === 'favorites' ? favoriteGameIds.includes(entry.id) : recentGameIds.includes(entry.id));
       const matchesSearch =
         !term ||
         entry.title.toLowerCase().includes(term) ||
         entry.description.toLowerCase().includes(term);
-      return matchesDeck && matchesSearch;
+      return matchesDeck && matchesSearch && matchesCollection;
     });
-  }, [deckFilter, search]);
+  }, [deckFilter, search, collectionFilter, favoriteGameIds, recentGameIds]);
 
   if (!open) return null;
 
@@ -157,6 +166,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                     className="min-h-10 w-full rounded-lg border border-white/10 bg-black/20 py-2 pl-9 pr-3 text-sm text-emerald-50 outline-none placeholder:text-emerald-100/35 focus:border-amber-200/50 focus:ring-2 focus:ring-amber-200/15"
                   />
                 </label>
+                <div className="flex flex-wrap gap-1.5" aria-label="Filter games">
+                  {([{ id: 'all', label: 'All games' }, { id: 'favorites', label: '★ Favorites' }, { id: 'recent', label: 'Recently played' }] as const).map((filter) => (
+                    <button key={filter.id} type="button" onClick={() => setCollectionFilter(filter.id)} aria-pressed={collectionFilter === filter.id}
+                      className={`rounded-lg border px-3 py-2 text-[10px] font-bold transition ${collectionFilter === filter.id ? 'border-amber-200/60 bg-amber-300/15 text-amber-100' : 'border-white/10 bg-white/[0.03] text-emerald-100/55 hover:bg-white/[0.07]'}`}>
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex flex-wrap gap-1.5" aria-label="Filter by deck count">
                   {(Object.keys(deckLabels) as DeckFilter[]).map((filter) => (
                     <button
@@ -205,7 +222,12 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <span className="font-semibold text-emerald-100/55">{wins} {wins === 1 ? 'Win' : 'Wins'}</span>
                         <span className="font-mono text-amber-100/65">{entry.id === 'bowling' ? `Best ${gameStat?.bestBowlingScore ?? '—'}` : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</span>
                         <span className="font-mono text-amber-100/45">{entry.id === 'bowling' ? 'Score' : `${gameStat?.fewestMoves ?? '—'} moves`}</span>
-                        <span className="font-bold text-amber-200 transition group-hover:translate-x-0.5">{playable ? 'Play →' : 'Soon'}</span>
+                        <button type="button" disabled={!playable} onClick={(event) => { event.stopPropagation(); onToggleFavorite(entry.id); }}
+                          aria-label={favoriteGameIds.includes(entry.id) ? `Remove ${entry.title} from favorites` : `Add ${entry.title} to favorites`}
+                          aria-pressed={favoriteGameIds.includes(entry.id)}
+                          className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">
+                          {favoriteGameIds.includes(entry.id) ? '★' : '☆'}
+                        </button>
                       </div>
                     </button>
                   );
