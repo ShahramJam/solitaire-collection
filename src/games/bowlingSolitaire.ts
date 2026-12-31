@@ -31,6 +31,8 @@ export interface BowlingCustomState {
   statusMessage: string;
 }
 
+type BowlingMoveResult = MoveResult & { custom?: Record<string, unknown> };
+
 const PIN_NEIGHBORS: Record<number, number[]> = {
   0: Array.of(1, 2),
   1: Array.of(0, 2, 3, 4),
@@ -45,6 +47,12 @@ const PIN_NEIGHBORS: Record<number, number[]> = {
 };
 
 const OUTER_PINS = new Set(Array.of(0, 1, 2, 3, 5, 6, 9));
+
+function parsePinIndex(pileId: string): number | null {
+  if (!pileId.startsWith('pin-')) return null;
+  const idx = Number(pileId.split('-').at(1));
+  return Number.isInteger(idx) && idx >= 0 && idx <= 9 ? idx : null;
+}
 
 function clonePiles(piles: Pile[]): Pile[] {
   return piles.map((p) => ({
@@ -197,6 +205,7 @@ function dealNewBowlingRound(
     custom: custom as unknown as Record<string, unknown>,
   };
 }
+
 export function advanceBowlingRoll(state: GameState): GameState {
   const custom = state.custom as unknown as BowlingCustomState;
   if (!custom || custom.gameOver) return state;
@@ -305,10 +314,17 @@ export function advanceBowlingRoll(state: GameState): GameState {
   };
 }
 
-function updateFeedbackOnly(state: GameState, custom: BowlingCustomState, message: string): MoveResult {
+function updateFeedbackOnly(
+  state: GameState,
+  custom: BowlingCustomState,
+  message: string
+): BowlingMoveResult {
   const nextCustom: BowlingCustomState = { ...custom, statusMessage: message };
-  state.custom = nextCustom as unknown as Record<string, unknown>;
-  return { piles: clonePiles(state.piles), moved: true };
+  return {
+    piles: clonePiles(state.piles),
+    moved: true,
+    custom: nextCustom as unknown as Record<string, unknown>,
+  };
 }
 
 export const bowlingSolitaireGame: GameDefinition = {
@@ -360,16 +376,21 @@ export const bowlingSolitaireGame: GameDefinition = {
     return { piles: state.piles, moved: false };
   },
 
-  onCardClick(state: GameState, pileId: string): MoveResult {
+  onCardClick(state: GameState, pileId: string): BowlingMoveResult {
     const custom = state.custom as unknown as BowlingCustomState;
     if (!custom || custom.gameOver) return { piles: state.piles, moved: false };
 
     const knockedSet = new Set(
-      custom.knockedPinIds.map((id) => Number(id.split('-').at(1)))
+      custom.knockedPinIds
+        .map(parsePinIndex)
+        .filter((idx): idx is number => idx !== null)
     );
 
     if (pileId.startsWith('pin-')) {
-      const pinIdx = Number(pileId.split('-').at(1));
+      const pinIdx = parsePinIndex(pileId);
+      if (pinIdx === null) {
+        return { piles: state.piles, moved: false };
+      }
       if (!isPinExposed(pinIdx, knockedSet)) {
         return updateFeedbackOnly(
           state,
@@ -393,7 +414,9 @@ export const bowlingSolitaireGame: GameDefinition = {
         nextSelected = [...custom.selectedPinIds, pileId];
       }
 
-      const nextIndices = nextSelected.map((id) => Number(id.split('-').at(1)));
+      const nextIndices = nextSelected
+        .map(parsePinIndex)
+        .filter((idx): idx is number => idx !== null);
       const connected = arePinsConnected(nextIndices);
       const nextMessage =
         nextSelected.length === 0
@@ -407,8 +430,11 @@ export const bowlingSolitaireGame: GameDefinition = {
         selectedPinIds: nextSelected,
         statusMessage: nextMessage,
       };
-      state.custom = nextCustom as unknown as Record<string, unknown>;
-      return { piles: clonePiles(state.piles), moved: true };
+      return {
+        piles: clonePiles(state.piles),
+        moved: true,
+        custom: nextCustom as unknown as Record<string, unknown>,
+      };
     }
 
     if (pileId.startsWith('ball-')) {
@@ -433,10 +459,10 @@ export const bowlingSolitaireGame: GameDefinition = {
         return updateFeedbackOnly(state, custom, 'That Ball pile is empty.');
       }
 
-      const selectedIndices = custom.selectedPinIds.map((id) =>
-        Number(id.split('-').at(1))
-      );
-      if (!arePinsConnected(selectedIndices)) {
+      const selectedIndices = custom.selectedPinIds
+        .map(parsePinIndex)
+        .filter((idx): idx is number => idx !== null);
+      if (selectedIndices.length === 0 || !arePinsConnected(selectedIndices)) {
         return updateFeedbackOnly(
           state,
           custom,
@@ -479,8 +505,11 @@ export const bowlingSolitaireGame: GameDefinition = {
             : `Knocked down ${selectedIndices.length} pin(s)! Continue or click "End Roll".`,
       };
 
-      state.custom = nextCustom as unknown as Record<string, unknown>;
-      return { piles, moved: true };
+      return {
+        piles,
+        moved: true,
+        custom: nextCustom as unknown as Record<string, unknown>,
+      };
     }
 
     return { piles: state.piles, moved: false };

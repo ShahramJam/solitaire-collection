@@ -21,9 +21,16 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 }) => {
   if (!gameState.won) return null;
 
+  const finalBowlingScore = bowlingCustom?.frames?.at(-1)?.cumulativeScore ?? 0;
+
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-40 p-4">
-      <div className="bg-emerald-950 border-2 border-amber-400 rounded-xl p-8 max-w-md w-full text-center shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={bowlingCustom ? '10 Frames Complete' : 'Victory'}
+        className="bg-emerald-950 border-2 border-amber-400 rounded-xl p-8 max-w-md w-full text-center shadow-2xl"
+      >
         <div className="text-4xl mb-2">👑</div>
         <h2 className="text-2xl font-bold text-amber-300 mb-2">
           {bowlingCustom ? '10 Frames Complete!' : 'Victory!'}
@@ -32,9 +39,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           {bowlingCustom ? (
             <>
               Final Bowling Score:{' '}
-              <span className="text-amber-300 font-bold text-xl">
-                {bowlingCustom.frames.at(9)?.cumulativeScore ?? 0}
-              </span>
+              <span className="text-amber-300 font-bold text-xl">{finalBowlingScore}</span>
             </>
           ) : (
             <>

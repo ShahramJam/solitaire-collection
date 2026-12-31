@@ -18,8 +18,17 @@ export const OutOfMovesModal: React.FC<OutOfMovesModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center z-40 p-4">
-      <div className="bg-emerald-950 border-2 border-amber-500/70 rounded-xl p-7 max-w-md w-full text-center shadow-2xl">
+    <div
+      onClick={onDismiss}
+      className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center z-40 p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="No More Moves Left"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-emerald-950 border-2 border-amber-500/70 rounded-xl p-7 max-w-md w-full text-center shadow-2xl"
+      >
         <div className="text-3xl mb-2">♠</div>
         <h2 className="text-2xl font-bold text-amber-300 mb-2">No More Moves Left</h2>
         <p className="text-emerald-100/90 text-sm mb-6 leading-relaxed">

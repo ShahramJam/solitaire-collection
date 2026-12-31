@@ -35,7 +35,6 @@ function checkAndClearCompletedSuit(piles: Pile[], tableauPile: Pile): void {
   if (tail[0].rank !== 13 || tail[12].rank !== 1) return;
   if (!isSameSuitDescendingRun(tail)) return;
 
-  // Remove completed King-to-Ace suit sequence and place it in the next empty foundation
   const completedRun = cards.splice(cards.length - 13);
   const emptyFoundation = piles.find(
     (p) => p.type === 'foundation' && p.cards.length === 0
@@ -44,7 +43,6 @@ function checkAndClearCompletedSuit(piles: Pile[], tableauPile: Pile): void {
     emptyFoundation.cards = completedRun;
   }
 
-  // Flip newly exposed top card if needed
   if (tableauPile.cards.length > 0) {
     tableauPile.cards[tableauPile.cards.length - 1].faceUp = true;
   }
@@ -63,7 +61,6 @@ export const spiderGame: GameDefinition = {
     const deck = createMultiDeck(2, false);
     const piles: Pile[] = [];
 
-    // 1 Stock pile (50 remaining cards = 5 deals of 10 cards)
     piles.push({
       id: 'stock',
       type: 'stock',
@@ -71,7 +68,6 @@ export const spiderGame: GameDefinition = {
       label: 'Deal Row',
     });
 
-    // 8 Foundation slots to display completed King-to-Ace suit runs
     for (let f = 0; f < 8; f++) {
       piles.push({
         id: `foundation-${f}`,
@@ -81,7 +77,6 @@ export const spiderGame: GameDefinition = {
       });
     }
 
-    // 10 Tableau columns: first 4 columns get 6 cards, last 6 columns get 5 cards (54 total)
     for (let col = 0; col < 10; col++) {
       const count = col < 4 ? 6 : 5;
       const colCards = deck.splice(0, count);
@@ -119,6 +114,8 @@ export const spiderGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target || target.type !== 'tableau') return false;
@@ -128,12 +125,10 @@ export const spiderGame: GameDefinition = {
       return false;
     }
 
-    // Any valid same-suit run can move onto an empty tableau column
     if (target.cards.length === 0) {
       return true;
     }
 
-    // Can stack onto any suit as long as rank is 1 lower than target's top card
     const topTarget = target.cards[target.cards.length - 1];
     const leadCard = movingCards[0];
     return topTarget.faceUp && leadCard.rank === topTarget.rank - 1;
@@ -156,12 +151,10 @@ export const spiderGame: GameDefinition = {
     const movedCards = source.cards.splice(cardIndex);
     target.cards.push(...movedCards);
 
-    // Flip exposed card in source column
     if (source.cards.length > 0) {
       source.cards[source.cards.length - 1].faceUp = true;
     }
 
-    // Check if target column now ends with a complete King-to-Ace same-suit run
     checkAndClearCompletedSuit(piles, target);
 
     return { piles, moved: true };
@@ -180,7 +173,6 @@ export const spiderGame: GameDefinition = {
     }
 
     const tableaus = piles.filter((p) => p.type === 'tableau');
-    // Standard Spider rule: cannot deal from Stock if any tableau column is empty
     const hasEmptyColumn = tableaus.some((t) => t.cards.length === 0);
     if (hasEmptyColumn) {
       return {
@@ -190,7 +182,6 @@ export const spiderGame: GameDefinition = {
       };
     }
 
-    // Deal 1 face-up card onto each of the 10 tableau columns
     for (const col of tableaus) {
       const nextCard = stock.cards.pop();
       if (nextCard) {

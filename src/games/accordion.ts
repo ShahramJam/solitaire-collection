@@ -13,11 +13,6 @@ function clonePiles(piles: Pile[]): Pile[] {
   }));
 }
 
-function getRowIndex(pileId: string): number {
-  const parts = pileId.split('-');
-  return Number(parts[1]);
-}
-
 function reindexRowPiles(piles: Pile[]): Pile[] {
   return piles.map((p, idx) => ({
     ...p,
@@ -108,8 +103,11 @@ export const accordionGame: GameDefinition = {
     }
 
     const cloned = clonePiles(state.piles);
-    const sourceIdx = getRowIndex(sourcePileId);
-    const targetIdx = getRowIndex(targetPileId);
+    const sourceIdx = cloned.findIndex((p) => p.id === sourcePileId);
+    const targetIdx = cloned.findIndex((p) => p.id === targetPileId);
+    if (sourceIdx === -1 || targetIdx === -1) {
+      return { piles: state.piles, moved: false };
+    }
 
     const sourcePile = cloned[sourceIdx];
     const targetPile = cloned[targetIdx];

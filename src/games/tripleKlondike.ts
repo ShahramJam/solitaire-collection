@@ -53,12 +53,12 @@ export const tripleKlondikeGame: GameDefinition = {
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
     for (let d = 0; d < 3; d++) {
-      suits.forEach((_s, idx) => {
+      suits.forEach((s, idx) => {
         piles.push({
           id: `foundation-${d}-${idx}`,
           type: 'foundation',
           cards: new Array(),
-          label: 'A',
+          label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
         });
       });
     }
@@ -96,6 +96,7 @@ export const tripleKlondikeGame: GameDefinition = {
       const slice = pile.cards.slice(cardIndex);
       for (let i = 0; i < slice.length - 1; i++) {
         if (
+          !slice[i + 1].faceUp ||
           isRed(slice[i].suit) === isRed(slice[i + 1].suit) ||
           slice[i + 1].rank !== slice[i].rank - 1
         ) {
@@ -108,7 +109,6 @@ export const tripleKlondikeGame: GameDefinition = {
     return false;
   },
 
-
   canDrop(
     state: GameState,
     sourcePileId: string,
@@ -116,6 +116,8 @@ export const tripleKlondikeGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -175,13 +177,14 @@ export const tripleKlondikeGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
     if (pile.type === 'stock') {
+      const piles = clonePiles(state.piles);
+      const stock = piles.find((p) => p.id === pileId)!;
       const waste = piles.find((p) => p.type === 'waste')!;
-      const topCard = pile.cards.pop();
+      const topCard = stock.cards.pop();
       if (topCard) {
         topCard.faceUp = true;
         waste.cards.push(topCard);
@@ -191,7 +194,7 @@ export const tripleKlondikeGame: GameDefinition = {
     }
 
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards.at(cardIndex)?.faceUp) {
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);

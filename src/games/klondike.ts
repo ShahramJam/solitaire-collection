@@ -8,7 +8,6 @@ import {
   type Suit,
 } from '../types';
 
-
 function clonePiles(piles: Pile[]): Pile[] {
   return piles.map((p) => ({
     ...p,
@@ -78,6 +77,16 @@ export const klondikeGame: GameDefinition = {
     }
 
     if (pile.type === 'tableau') {
+      const slice = pile.cards.slice(cardIndex);
+      for (let i = 0; i < slice.length - 1; i++) {
+        if (
+          !slice[i + 1].faceUp ||
+          isRed(slice[i].suit) === isRed(slice[i + 1].suit) ||
+          slice[i + 1].rank !== slice[i].rank - 1
+        ) {
+          return false;
+        }
+      }
       return true;
     }
 
@@ -91,6 +100,8 @@ export const klondikeGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -150,14 +161,14 @@ export const klondikeGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
-    // Clicking Stock deals 1 card to Waste
     if (pile.type === 'stock') {
+      const piles = clonePiles(state.piles);
+      const stock = piles.find((p) => p.id === pileId)!;
       const waste = piles.find((p) => p.type === 'waste')!;
-      const topCard = pile.cards.pop();
+      const topCard = stock.cards.pop();
       if (topCard) {
         topCard.faceUp = true;
         waste.cards.push(topCard);
@@ -166,9 +177,8 @@ export const klondikeGame: GameDefinition = {
       return { piles: state.piles, moved: false };
     }
 
-    // Double-click auto-moves top card to matching Foundation
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards[cardIndex]?.faceUp) {
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);
@@ -191,7 +201,6 @@ export const klondikeGame: GameDefinition = {
       return { piles: state.piles, moved: false };
     }
 
-    // Recycle Waste back to Stock
     pile.cards = waste.cards.reverse().map((c) => ({ ...c, faceUp: false }));
     waste.cards = [];
     return { piles, moved: true };

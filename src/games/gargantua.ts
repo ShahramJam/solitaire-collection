@@ -8,6 +8,8 @@ import {
   type Suit,
 } from '../types';
 
+type GargantuaMoveResult = MoveResult & { custom?: Record<string, unknown> };
+
 function clonePiles(piles: Pile[]): Pile[] {
   return piles.map((p) => ({
     ...p,
@@ -56,7 +58,6 @@ export const gargantuaGame: GameDefinition = {
       });
     });
 
-    // Deal 45 cards across 9 tableau columns (1 to 9 cards, top card face-up)
     for (let col = 0; col < 9; col++) {
       const colCards = deck.splice(0, col + 1);
       colCards[colCards.length - 1].faceUp = true;
@@ -67,7 +68,6 @@ export const gargantuaGame: GameDefinition = {
       });
     }
 
-    // Remaining 59 cards go face-down into the Stock
     piles[0].cards = deck;
 
     return {
@@ -89,6 +89,16 @@ export const gargantuaGame: GameDefinition = {
     }
 
     if (pile.type === 'tableau') {
+      const slice = pile.cards.slice(cardIndex);
+      for (let i = 0; i < slice.length - 1; i++) {
+        if (
+          !slice[i + 1].faceUp ||
+          isRed(slice[i].suit) === isRed(slice[i + 1].suit) ||
+          slice[i + 1].rank !== slice[i].rank - 1
+        ) {
+          return false;
+        }
+      }
       return true;
     }
 
@@ -102,6 +112,8 @@ export const gargantuaGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -120,7 +132,6 @@ export const gargantuaGame: GameDefinition = {
     }
 
     if (target.type === 'tableau') {
-      // Only Kings (or stacks led by a King) may fill an empty tableau column
       if (target.cards.length === 0) {
         return leadCard.rank === 13;
       }
@@ -162,14 +173,14 @@ export const gargantuaGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
-    // Clicking Stock deals 1 card face-up to Waste
     if (pile.type === 'stock') {
+      const piles = clonePiles(state.piles);
+      const stock = piles.find((p) => p.id === pileId)!;
       const waste = piles.find((p) => p.type === 'waste')!;
-      const topCard = pile.cards.pop();
+      const topCard = stock.cards.pop();
       if (topCard) {
         topCard.faceUp = true;
         waste.cards.push(topCard);
@@ -178,9 +189,8 @@ export const gargantuaGame: GameDefinition = {
       return { piles: state.piles, moved: false };
     }
 
-    // Double-click auto-moves top card to matching Foundation
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards[cardIndex]?.faceUp) {
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);
@@ -191,7 +201,12 @@ export const gargantuaGame: GameDefinition = {
     return { piles: state.piles, moved: false };
   },
 
-  onEmptyPileClick(state: GameState, pileId: string): MoveResult {
+  onEmptyPileClick(state: GameState, pileId: string): GargantuaMoveResult {
+    const redealsUsed = typeof state.custom?.redealsUsed === 'number' ? state.custom.redealsUsed : 0;
+    if (redealsUsed >= 1) {
+      return { piles: state.piles, moved: false, message: 'No redeals remaining.' };
+    }
+
     const piles = clonePiles(state.piles);
     const pile = piles.find((p) => p.id === pileId);
     if (!pile || pile.type !== 'stock' || pile.cards.length > 0) {
@@ -203,10 +218,13 @@ export const gargantuaGame: GameDefinition = {
       return { piles: state.piles, moved: false };
     }
 
-    // Recycle Waste back to Stock
     pile.cards = waste.cards.reverse().map((c) => ({ ...c, faceUp: false }));
     waste.cards = [];
-    return { piles, moved: true };
+    return {
+      piles,
+      moved: true,
+      custom: { ...(state.custom ?? {}), redealsUsed: redealsUsed + 1 },
+    };
   },
 
   checkWin(state: GameState): boolean {

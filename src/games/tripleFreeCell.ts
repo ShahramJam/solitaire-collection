@@ -69,7 +69,6 @@ export const tripleFreeCellGame: GameDefinition = {
     const deck = createMultiDeck(3, true);
     const piles: Pile[] = new Array<Pile>();
 
-    // 10 Free Cells
     for (let fc = 0; fc < 10; fc++) {
       piles.push({
         id: `freecell-${fc}`,
@@ -79,20 +78,18 @@ export const tripleFreeCellGame: GameDefinition = {
       });
     }
 
-    // 12 Foundations (3 per suit)
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
     for (let d = 0; d < 3; d++) {
-      suits.forEach((_s, idx) => {
+      suits.forEach((s, idx) => {
         piles.push({
           id: `foundation-${d}-${idx}`,
           type: 'foundation',
           cards: new Array(),
-          label: 'A',
+          label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
         });
       });
     }
 
-    // 13 Tableau Columns (156 / 13 = exactly 12 cards per column)
     for (let col = 0; col < 13; col++) {
       const colCards = deck.splice(0, 12);
       piles.push({
@@ -136,6 +133,8 @@ export const tripleFreeCellGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -203,22 +202,19 @@ export const tripleFreeCellGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards.at(cardIndex)?.faceUp) {
-      // 1. Try Foundations first
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);
         }
       }
 
-      // 2. Otherwise move single top card to an open Free Cell
       if (pile.type !== 'freecell') {
-        const freeCells = piles.filter((p) => p.type === 'freecell');
+        const freeCells = state.piles.filter((p) => p.type === 'freecell');
         for (const fc of freeCells) {
           if (this.canDrop(state, pileId, cardIndex, fc.id)) {
             return this.onDrop(state, pileId, cardIndex, fc.id);

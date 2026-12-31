@@ -6,6 +6,8 @@ export interface HintMove {
   targetPileId: string;
 }
 
+const NO_AUTO_COMPLETE_GAMES = new Set(['spider', 'big-spider', 'double-canfield']);
+
 export function findNextHintMove(game: GameDefinition, state: GameState): HintMove | null {
   if (state.won || game.layoutMode === 'pyramid') return null;
 
@@ -31,7 +33,12 @@ export function findNextHintMove(game: GameDefinition, state: GameState): HintMo
       for (const targetPile of state.piles) {
         if (sourcePile.id === targetPile.id || targetPile.type === 'foundation') continue;
         // Skip pointless move of a whole column into an empty column
-        if (cardIndex === 0 && sourcePile.type === 'tableau' && targetPile.type === 'tableau' && targetPile.cards.length === 0) {
+        if (
+          cardIndex === 0 &&
+          sourcePile.type === 'tableau' &&
+          targetPile.type === 'tableau' &&
+          targetPile.cards.length === 0
+        ) {
           continue;
         }
         if (game.canDrop(state, sourcePile.id, cardIndex, targetPile.id)) {
@@ -41,9 +48,8 @@ export function findNextHintMove(game: GameDefinition, state: GameState): HintMo
     }
   }
 
-  // 3. Suggest clicking or redealing the Stock
-  const stock = state.piles.find((p) => p.type === 'stock');
-  if (stock) {
+  // 3. Suggest clicking or redealing any Stock pile
+  for (const stock of state.piles.filter((p) => p.type === 'stock')) {
     if (stock.cards.length > 0) {
       const topIdx = stock.cards.length - 1;
       if (game.onCardClick(state, stock.id, topIdx, false).moved) {
@@ -77,6 +83,8 @@ export function checkHasAnyMoves(game: GameDefinition, state: GameState): boolea
 
 export function checkCanAutoComplete(game: GameDefinition, state: GameState): boolean {
   if (state.won || game.layoutMode !== 'columns') return false;
+  if (NO_AUTO_COMPLETE_GAMES.has(game.id)) return false;
+
   const foundations = state.piles.filter((p) => p.type === 'foundation');
   if (foundations.length === 0) return false;
 

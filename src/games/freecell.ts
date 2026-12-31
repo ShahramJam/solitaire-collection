@@ -56,7 +56,6 @@ export const freecellGame: GameDefinition = {
     const deck = createMultiDeck(1, true);
     const piles: Pile[] = [];
 
-    // 4 Free Cells on top-left
     for (let i = 0; i < 4; i++) {
       piles.push({
         id: `freecell-${i}`,
@@ -66,7 +65,6 @@ export const freecellGame: GameDefinition = {
       });
     }
 
-    // 4 Foundations on top-right
     const suits: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
     suits.forEach((s, idx) => {
       piles.push({
@@ -77,7 +75,6 @@ export const freecellGame: GameDefinition = {
       });
     });
 
-    // 8 Tableau columns (first 4 get 7 cards, last 4 get 6 cards)
     for (let col = 0; col < 8; col++) {
       const count = col < 4 ? 7 : 6;
       const colCards = deck.splice(0, count);
@@ -122,6 +119,8 @@ export const freecellGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -132,12 +131,10 @@ export const freecellGame: GameDefinition = {
 
     const leadCard = movingCards[0];
 
-    // FreeCell holds strictly 1 card
     if (target.type === 'freecell') {
       return movingCards.length === 1 && target.cards.length === 0;
     }
 
-    // Foundation builds Ace -> King in same suit, 1 card at a time
     if (target.type === 'foundation') {
       if (movingCards.length !== 1) return false;
       if (target.cards.length === 0) {
@@ -147,14 +144,13 @@ export const freecellGame: GameDefinition = {
       return topTarget.suit === leadCard.suit && leadCard.rank === topTarget.rank + 1;
     }
 
-    // Tableau builds descending in alternating colors, subject to supermove limit
     if (target.type === 'tableau') {
       const targetIsEmpty = target.cards.length === 0;
       const maxAllowed = getMaxMovableCards(state.piles, targetIsEmpty);
       if (movingCards.length > maxAllowed) return false;
 
       if (targetIsEmpty) {
-        return true; // Any valid run within capacity can move to an empty column
+        return true;
       }
       const topTarget = target.cards[target.cards.length - 1];
       return (
@@ -195,7 +191,6 @@ export const freecellGame: GameDefinition = {
     const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
-    // Double-click: first try Foundation, otherwise send single top card to an open FreeCell
     if (isDoubleClick && cardIndex === pile.cards.length - 1) {
       const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {

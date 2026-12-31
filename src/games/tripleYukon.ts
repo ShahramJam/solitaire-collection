@@ -50,18 +50,16 @@ export const tripleYukonGame: GameDefinition = {
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
     for (let d = 0; d < 3; d++) {
-      suits.forEach((_s, idx) => {
+      suits.forEach((s, idx) => {
         piles.push({
           id: `foundation-${d}-${idx}`,
           type: 'foundation',
           cards: new Array(),
-          label: 'A',
+          label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
         });
       });
     }
 
-    // Column 0: 1 face-up card
-    // Columns 1..12: col face-down cards + 5 face-up cards (total = 1 + (1..12) + 12*5 = 1 + 78 + 60 = 139; deal remaining 17 evenly face-up across columns)
     const columnDecks = Array.from({ length: 13 }, (_, col) => {
       const faceDownCount = col;
       const baseFaceUpCount = col === 0 ? 1 : 5;
@@ -70,7 +68,6 @@ export const tripleYukonGame: GameDefinition = {
       return [...downCards, ...upCards];
     });
 
-    // Distribute remaining 17 cards face-up across columns 0..12
     let extraIdx = 0;
     while (deck.length > 0) {
       const card = deck.pop()!;
@@ -104,7 +101,6 @@ export const tripleYukonGame: GameDefinition = {
       return cardIndex === pile.cards.length - 1;
     }
 
-    // In Yukon, any face-up card in a tableau column can be dragged along with everything on top of it
     if (pile.type === 'tableau') {
       return true;
     }
@@ -119,6 +115,8 @@ export const tripleYukonGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -178,12 +176,11 @@ export const tripleYukonGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards.at(cardIndex)?.faceUp) {
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);

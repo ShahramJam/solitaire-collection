@@ -45,19 +45,18 @@ export const fourDeckFortyThievesGame: GameDefinition = {
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
     for (let d = 0; d < 4; d++) {
-      suits.forEach((_s, idx) => {
+      suits.forEach((s, idx) => {
         piles.push({
           id: `foundation-${d}-${idx}`,
           type: 'foundation',
           cards: new Array(),
-          label: 'A',
+          label: s === 'spades' ? '♠' : s === 'hearts' ? '♥' : s === 'diamonds' ? '♦' : '♣',
         });
       });
     }
 
-    // 16 Tableau columns x 5 cards face-up = 80 cards dealt; 128 remain face-down in Stock
     for (let col = 0; col < 16; col++) {
-      const colCards = deck.splice(0, 5);
+      const colCards = deck.splice(0, 5).map((c) => ({ ...c, faceUp: true }));
       piles.push({
         id: `tableau-${col}`,
         type: 'tableau',
@@ -80,7 +79,6 @@ export const fourDeckFortyThievesGame: GameDefinition = {
     const card = pile.cards.at(cardIndex);
     if (!card || !card.faceUp) return false;
 
-    // Strict Forty Thieves: only the single uncovered top card of Waste, Foundation, or Tableau can be moved
     if (pile.type === 'waste' || pile.type === 'foundation' || pile.type === 'tableau') {
       return cardIndex === pile.cards.length - 1;
     }
@@ -95,6 +93,8 @@ export const fourDeckFortyThievesGame: GameDefinition = {
     targetPileId: string
   ): boolean {
     if (sourcePileId === targetPileId) return false;
+    if (!this.canDrag(state, sourcePileId, cardIndex)) return false;
+
     const source = state.piles.find((p) => p.id === sourcePileId);
     const target = state.piles.find((p) => p.id === targetPileId);
     if (!source || !target) return false;
@@ -154,13 +154,14 @@ export const fourDeckFortyThievesGame: GameDefinition = {
     cardIndex: number,
     isDoubleClick = false
   ): MoveResult {
-    const piles = clonePiles(state.piles);
-    const pile = piles.find((p) => p.id === pileId);
+    const pile = state.piles.find((p) => p.id === pileId);
     if (!pile) return { piles: state.piles, moved: false };
 
     if (pile.type === 'stock') {
+      const piles = clonePiles(state.piles);
+      const stock = piles.find((p) => p.id === pileId)!;
       const waste = piles.find((p) => p.type === 'waste')!;
-      const topCard = pile.cards.pop();
+      const topCard = stock.cards.pop();
       if (topCard) {
         topCard.faceUp = true;
         waste.cards.push(topCard);
@@ -170,7 +171,7 @@ export const fourDeckFortyThievesGame: GameDefinition = {
     }
 
     if (isDoubleClick && cardIndex === pile.cards.length - 1 && pile.cards.at(cardIndex)?.faceUp) {
-      const foundations = piles.filter((p) => p.type === 'foundation');
+      const foundations = state.piles.filter((p) => p.type === 'foundation');
       for (const f of foundations) {
         if (this.canDrop(state, pileId, cardIndex, f.id)) {
           return this.onDrop(state, pileId, cardIndex, f.id);

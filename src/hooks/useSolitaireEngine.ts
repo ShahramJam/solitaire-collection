@@ -3,9 +3,11 @@ import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
 import { loadAllStats, recordGameWin, type StatsMap } from '../stats';
-import type { GameDefinition, GameState, Pile } from '../types';
+import type { GameDefinition, GameState, MoveResult, Pile } from '../types';
 import { checkCanAutoComplete, checkHasAnyMoves } from '../utils/boardChecks';
 import { cloneGameStateSnapshot } from '../utils/pileHelpers';
+
+type MoveResultWithCustom = MoveResult & { custom?: Record<string, unknown> };
 
 export function useSolitaireEngine(isPaused: boolean) {
   const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
@@ -28,7 +30,11 @@ export function useSolitaireEngine(isPaused: boolean) {
   );
 
   const applyNewState = (nextPiles: Pile[], nextCustom?: Record<string, unknown>) => {
-    const candidate: GameState = { ...gameState, piles: nextPiles, custom: nextCustom ?? gameState.custom };
+    const candidate: GameState = {
+      ...gameState,
+      piles: nextPiles,
+      custom: nextCustom ?? gameState.custom,
+    };
     const nextWon = activeGame.checkWin(candidate);
     const nextMoves = gameState.moves + 1;
     if (nextWon && !hasRecordedWinRef.current) {
@@ -55,8 +61,8 @@ export function useSolitaireEngine(isPaused: boolean) {
         const topIdx = src.cards.length - 1;
         for (const f of foundations) {
           if (!activeGame.canDrop(gameState, src.id, topIdx, f.id)) continue;
-          const res = activeGame.onDrop(gameState, src.id, topIdx, f.id);
-          if (res.moved) return applyNewState(res.piles);
+          const res = activeGame.onDrop(gameState, src.id, topIdx, f.id) as MoveResultWithCustom;
+          if (res.moved) return applyNewState(res.piles, res.custom);
         }
       }
       setAutoCompleting(false);
@@ -94,8 +100,8 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleBowlingCardClick = (pileId: string) => {
     const snapshot = cloneGameStateSnapshot(gameState);
-    const res = activeGame.onCardClick(snapshot, pileId, 0, false);
-    if (res.moved) applyNewState(res.piles, snapshot.custom);
+    const res = activeGame.onCardClick(snapshot, pileId, 0, false) as MoveResultWithCustom;
+    if (res.moved) applyNewState(res.piles, res.custom ?? snapshot.custom);
   };
 
   const handleBowlingEndRoll = () => {
@@ -103,7 +109,14 @@ export function useSolitaireEngine(isPaused: boolean) {
     if (nextState.won && !hasRecordedWinRef.current) {
       hasRecordedWinRef.current = true;
       const custom = nextState.custom as unknown as BowlingCustomState | undefined;
-      setStats(recordGameWin(activeGame.id, elapsedSeconds, nextState.moves, custom?.frames.at(9)?.cumulativeScore ?? 0));
+      setStats(
+        recordGameWin(
+          activeGame.id,
+          elapsedSeconds,
+          nextState.moves,
+          custom?.frames.at(9)?.cumulativeScore ?? 0
+        )
+      );
     }
     setHistory((prev) => [...prev, gameState]);
     setGameState(nextState);
@@ -112,18 +125,18 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleCardClickAction = (pile: Pile, cardIndex: number, isDouble: boolean) => {
     if (pile.type === 'stock') {
-      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, false);
-      if (res.moved) applyNewState(res.piles);
+      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, false) as MoveResultWithCustom;
+      if (res.moved) applyNewState(res.piles, res.custom);
       return;
     }
     if (isDouble) {
-      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, true);
-      if (res.moved) return applyNewState(res.piles);
+      const res = activeGame.onCardClick(gameState, pile.id, cardIndex, true) as MoveResultWithCustom;
+      if (res.moved) return applyNewState(res.piles, res.custom);
     }
     if (selected) {
       if (selected.pileId === pile.id && selected.cardIndex === cardIndex) return setSelected(null);
-      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id);
-      if (res.moved) return applyNewState(res.piles);
+      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id) as MoveResultWithCustom;
+      if (res.moved) return applyNewState(res.piles, res.custom);
     }
     setSelected(
       activeGame.canDrag(gameState, pile.id, cardIndex)
@@ -134,12 +147,12 @@ export function useSolitaireEngine(isPaused: boolean) {
 
   const handleEmptySlotClick = (pile: Pile) => {
     if (selected) {
-      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id);
-      if (res.moved) return applyNewState(res.piles);
+      const res = activeGame.onDrop(gameState, selected.pileId, selected.cardIndex, pile.id) as MoveResultWithCustom;
+      if (res.moved) return applyNewState(res.piles, res.custom);
       setSelected(null);
     }
-    const res = activeGame.onEmptyPileClick?.(gameState, pile.id);
-    if (res?.moved) applyNewState(res.piles);
+    const res = activeGame.onEmptyPileClick?.(gameState, pile.id) as MoveResultWithCustom | undefined;
+    if (res?.moved) applyNewState(res.piles, res.custom);
   };
 
   return {

@@ -21,7 +21,7 @@ export function usePointerDrag(
   activeGame: GameDefinition,
   gameState: GameState,
   onCardClickAction: (pile: Pile, cardIndex: number, isDouble: boolean) => void,
-  onDropSuccess: (nextPiles: Pile[]) => void
+  onDropSuccess: (nextPiles: Pile[], nextCustom?: Record<string, unknown>) => void
 ) {
   const [pointerDrag, setPointerDrag] = useState<PointerDragState | null>(null);
   const [hoverPileId, setHoverPileId] = useState<string | null>(null);
@@ -148,7 +148,9 @@ export function usePointerDrag(
       );
       if (targetId) {
         const res = game.onDrop(state, drag.pileId, drag.cardIndex, targetId);
-        if (res.moved) onDrop(res.piles);
+        if (res.moved) {
+          onDrop(res.piles, (res as { custom?: Record<string, unknown> }).custom);
+        }
       }
     };
 
