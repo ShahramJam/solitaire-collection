@@ -79,16 +79,16 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020d09]/80 p-2 backdrop-blur-md touch-auto sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#020d09]/80 p-2 backdrop-blur-md touch-auto sm:p-5"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Solitaire Collection Lobby"
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[94dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-amber-200/25 bg-[#082f24] shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
+        className="flex h-[94dvh] max-h-[94dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-amber-200/25 bg-[#082f24] shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
       >
-        <div className="relative overflow-hidden border-b border-amber-200/15 bg-gradient-to-br from-[#124d38] via-[#0b392b] to-[#08271f] px-4 py-5 sm:px-7 sm:py-6">
+        <div className="relative shrink-0 overflow-hidden border-b border-amber-200/15 bg-gradient-to-br from-[#124d38] via-[#0b392b] to-[#08271f] px-4 py-5 sm:px-7 sm:py-6">
           <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full border border-amber-200/10" />
           <div className="pointer-events-none absolute -right-2 -top-12 h-40 w-40 rounded-full border border-amber-200/10" />
           <div className="relative flex items-start justify-between gap-4">
@@ -128,7 +128,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-7">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-7">
           <div className="flex flex-wrap rounded-lg border border-white/10 bg-black/15 p-1" role="tablist" aria-label="Lobby sections">
             {tabs.map((item) => (
               <button key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}
@@ -142,7 +142,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-8 sm:px-7 sm:py-5">
           {tab === 'games' && (
             <>
               <div className="mb-4 flex flex-col gap-3">
