@@ -91,3 +91,14 @@ test.describe('Royal Solitaire Collection — Real Browser E2E', () => {
 
   });
 });
+
+
+test('provides a visible privacy notice and a readable standalone privacy page', async ({ page }) => {
+  await page.goto('./');
+  const privacyLink = page.getByRole('link', { name: 'Privacy notice' });
+  await expect(privacyLink).toBeVisible();
+  await privacyLink.click();
+  await expect(page).toHaveURL(/privacy\.html$/);
+  await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
+  await expect(page.getByText(/does not send your cards, moves, scores/)).toBeVisible();
+});
