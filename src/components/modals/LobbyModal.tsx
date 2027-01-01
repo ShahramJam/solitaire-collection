@@ -25,6 +25,7 @@ interface LobbyModalProps {
 type LobbyTab = 'games' | 'history' | 'achievements';
 type DeckFilter = 'all' | '1' | '2' | '3' | '4';
 type CollectionFilter = 'all' | 'favorites' | 'recent';
+type AchievementFilter = 'all' | 'unlocked' | 'in-progress';
 
 const deckLabels: Record<DeckFilter, string> = {
   all: 'All tables',
@@ -55,9 +56,14 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('all');
   const [search, setSearch] = useState('');
   const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all');
+  const [achievementFilter, setAchievementFilter] = useState<AchievementFilter>('all');
 
   const summary = useMemo(() => getCollectionSummary(stats), [stats]);
   const achievements = useMemo(() => getAchievementProgress(stats), [stats]);
+  const unlockedAchievements = useMemo(() => achievements.filter((item) => item.unlocked), [achievements]);
+  const visibleAchievements = useMemo(() => achievements
+    .filter((item) => achievementFilter === 'all' || (achievementFilter === 'unlocked' ? item.unlocked : !item.unlocked))
+    .sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (b.progress / b.target) - (a.progress / a.target)), [achievements, achievementFilter]);
   const gameHistory = useMemo(() => getGameHistory(), [stats]);
   const visibleGames = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -251,12 +257,26 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
 
           {tab === 'achievements' && (
             <div>
-              <div className="mb-4">
-                <h3 className="text-lg font-bold text-amber-100">Your trophy cabinet</h3>
-                <p className="mt-1 text-xs text-emerald-100/55">Milestones are earned automatically as you play. Progress is saved in this browser.</p>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-amber-100">Your trophy cabinet</h3>
+                  <p className="mt-1 text-xs text-emerald-100/55">Milestones are earned automatically as you play. Progress is saved in this browser.</p>
+                </div>
+                <div className="rounded-lg border border-amber-200/20 bg-amber-200/[0.06] px-3 py-2 text-right">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-100/50">Collection progress</p>
+                  <p className="text-lg font-bold tabular-nums text-amber-100">{unlockedAchievements.length}<span className="text-xs text-emerald-100/45"> / {achievements.length} unlocked</span></p>
+                </div>
+              </div>
+              <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter achievements">
+                {([{ id: 'all', label: 'All milestones' }, { id: 'unlocked', label: 'Unlocked' }, { id: 'in-progress', label: 'In progress' }] as const).map((filter) => (
+                  <button key={filter.id} type="button" onClick={() => setAchievementFilter(filter.id)} aria-pressed={achievementFilter === filter.id}
+                    className={`rounded-lg border px-3 py-2 text-[10px] font-bold transition ${achievementFilter === filter.id ? 'border-amber-200/60 bg-amber-300/15 text-amber-100' : 'border-white/10 bg-white/[0.03] text-emerald-100/55 hover:bg-white/[0.07]'}`}>
+                    {filter.label}
+                  </button>
+                ))}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {achievements.map((achievement) => (
+                {visibleAchievements.map((achievement) => (
                   <div key={achievement.id} className={`rounded-xl border p-4 ${achievement.unlocked ? 'border-amber-200/35 bg-gradient-to-br from-amber-300/10 to-transparent' : 'border-white/10 bg-black/10'}`}>
                     <div className="flex items-start gap-3">
                       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${achievement.unlocked ? 'bg-amber-300/15' : 'bg-white/5 grayscale opacity-60'}`} aria-hidden="true">{achievement.icon}</div>
@@ -266,7 +286,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                           <span className={`shrink-0 text-[9px] font-extrabold uppercase tracking-wider ${achievement.unlocked ? 'text-amber-200' : 'text-emerald-100/35'}`}>{achievement.unlocked ? 'Unlocked' : 'In progress'}</span>
                         </div>
                         <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/50">{achievement.description}</p>
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/30"><div className={`h-full rounded-full transition-all ${achievement.unlocked ? 'bg-amber-300' : 'bg-emerald-300/65'}`} style={{ width: `${Math.min(100, (achievement.progress / achievement.target) * 100)}%` }} /></div>
+                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/30" role="progressbar" aria-label={achievement.title + ' progress'} aria-valuemin={0} aria-valuemax={achievement.target} aria-valuenow={Math.min(achievement.progress, achievement.target)}><div className={`h-full rounded-full transition-all ${achievement.unlocked ? 'bg-amber-300' : 'bg-emerald-300/65'}`} style={{ width: `${Math.min(100, (achievement.progress / achievement.target) * 100)}%` }} /></div>
                         <p className="mt-1 text-right font-mono text-[9px] text-emerald-100/45">{Math.min(achievement.progress, achievement.target)} / {achievement.target}</p>
                       </div>
                     </div>
