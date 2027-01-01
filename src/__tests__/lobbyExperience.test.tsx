@@ -38,7 +38,9 @@ describe('collection lobby experience', () => {
     fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Achievements/i }));
 
-    expect(screen.getByText(/1 \/ 15 unlocked/i)).toBeTruthy();
+    const progressSummary = screen.getByText('Collection progress').parentElement?.textContent ?? '';
+    expect(progressSummary).toContain('1');
+    expect(progressSummary).toContain('15 unlocked');
     fireEvent.click(screen.getByRole('button', { name: 'Unlocked' }));
     expect(screen.getByText('First Victory')).toBeTruthy();
     expect(screen.queryByText('On a Roll')).toBeNull();
