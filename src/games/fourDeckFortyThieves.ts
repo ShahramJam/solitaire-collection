@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   type GameDefinition,
   type GameState,
   type MoveResult,
@@ -36,8 +37,8 @@ export const fourDeckFortyThievesGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 16,
 
-  setup(): GameState {
-    const deck = createMultiDeck(4, true);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(4, true, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = new Array<Pile>();
 
     piles.push({ id: 'stock', type: 'stock', cards: new Array(), label: 'Stock' });
