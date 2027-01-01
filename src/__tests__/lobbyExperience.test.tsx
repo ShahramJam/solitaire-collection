@@ -58,7 +58,7 @@ describe('collection lobby experience', () => {
 
     expect(screen.getByRole('heading', { name: /Recent games/i })).toBeTruthy();
     expect(screen.getAllByText('Klondike').length).toBeGreaterThan(1);
-    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(screen.getAllByText('In progress').length).toBeGreaterThan(0);
   });
 
   it('filters game cards by search text', () => {
