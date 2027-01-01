@@ -25,6 +25,7 @@ interface TopBarProps {
   onOpenLobby: () => void;
   onOpenRules: () => void;
   onOpenThemes: () => void;
+  onOpenSettings: () => void;
   onHint: () => void;
   onToggleMoves: () => void;
   onAutoComplete: () => void;
@@ -62,6 +63,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenLobby,
   onOpenRules,
   onOpenThemes,
+  onOpenSettings,
   onHint,
   onToggleMoves,
   onAutoComplete,
@@ -101,6 +103,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
             <button onClick={onOpenThemes} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'}>
               <span aria-hidden="true">✦</span> Themes
+            </button>
+            <button onClick={onOpenSettings} className={utilityButton + ' border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10'} aria-label="Gameplay settings">
+              <span aria-hidden="true">⚙</span> Settings
             </button>
           </div>
         </div>
