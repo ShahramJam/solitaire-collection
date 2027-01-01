@@ -25,6 +25,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    if (new URL(request.url).pathname !== APP_SCOPE) return;
     event.respondWith(
       fetch(request).then(async (response) => {
         if (response.ok) await caches.open(CACHE_NAME).then((cache) => cache.put(APP_SCOPE, response.clone()));
