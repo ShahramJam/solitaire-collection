@@ -7,6 +7,7 @@ import { BowlingBoard } from './components/bowling/BowlingBoard';
 import { PlayingCard } from './components/card/Card';
 import { LobbyModal } from './components/modals/LobbyModal';
 import { DailyChallengeBanner } from './components/DailyChallengeBanner';
+import { DealQualityBanner } from './components/DealQualityBanner';
 import { OutOfMovesModal } from './components/modals/OutOfMovesModal';
 import { RulesModal } from './components/modals/RulesModal';
 import { VictoryModal } from './components/modals/VictoryModal';
@@ -257,6 +258,8 @@ export function App() {
         onToggleSfx={() => setAudioSettings((current) => saveAudioSettings({ ...current, sfxEnabled: soundEngine.toggleSfx() }))}
         onToggleMute={() => setAudioSettings((current) => saveAudioSettings({ ...current, muted: soundEngine.toggleMute() }))}
       />
+
+      <DealQualityBanner game={engine.activeGame} state={engine.gameState} />
 
       {engine.activeGame.id === freecellGame.id && (
         <div className="w-full px-3 pt-3 sm:px-5">
