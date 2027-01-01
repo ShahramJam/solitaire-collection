@@ -316,3 +316,16 @@
 
 .skip-link { position:absolute; z-index:100; top:.5rem; left:.5rem; transform:translateY(-160%); border-radius:.5rem; background:#f5d58a; color:#052d23; padding:.7rem 1rem; font-weight:800; }
 .skip-link:focus { transform:translateY(0); }
+
+
+/* Player-selected motion preference, independent of the operating-system setting. */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after,
+.motion-reduce-force,
+.motion-reduce-force::before,
+.motion-reduce-force::after {
+  scroll-behavior: auto !important;
+  animation: none !important;
+  transition: none !important;
+}
