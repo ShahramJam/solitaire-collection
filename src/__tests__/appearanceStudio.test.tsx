@@ -10,9 +10,9 @@ describe('appearance studio', () => {
     render(<ThemeModal open feltThemeId="emerald" cardBackId="royal-navy" onSelectFelt={vi.fn()} onSelectCardBack={vi.fn()} onClose={vi.fn()} />);
     expect(FELT_THEMES).toHaveLength(6);
     expect(CARD_BACK_THEMES).toHaveLength(6);
-    const dialog = screen.getByRole('dialog', { name: 'Appearance studio' });
-    expect(within(dialog).getByRole('button', { name: /Royal Emerald Felt/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(dialog).getByRole('button', { name: /Royal Navy & Gold/ })).toHaveAttribute('aria-pressed', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Table & Card Styles' });
+    expect(within(dialog).getByRole('button', { name: /Royal Emerald Felt/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByRole('button', { name: /Royal Navy & Gold/ }).getAttribute('aria-pressed')).toBe('true');
     expect(within(dialog).getByRole('region', { name: 'Live appearance preview' })).toBeTruthy();
   });
 
