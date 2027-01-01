@@ -27,9 +27,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((response) => {
-        if (response.ok) {
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(APP_SCOPE, response.clone())));
-        }
+        if (response.ok) await caches.open(CACHE_NAME).then((cache) => cache.put(APP_SCOPE, response.clone()));
         return response;
       }).catch(async () => (await caches.match(APP_SCOPE)) || Response.error())
     );
