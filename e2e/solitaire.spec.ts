@@ -115,7 +115,7 @@ test('loads statistics insights only when a player opens History', async ({ page
   const initialJavaScriptRequests = javascriptRequests.size;
 
   await page.getByRole('button', { name: 'Games (14)' }).click();
-  await expect(page.getByRole('heading', { name: 'Choose your next game' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Solitaire Collection Lobby' })).toBeVisible();
   await page.getByRole('tab', { name: /History/i }).click();
   await expect(page.getByRole('heading', { name: 'Recent games' })).toBeVisible();
   await expect(page.getByText('Your last seven days')).toBeVisible();
