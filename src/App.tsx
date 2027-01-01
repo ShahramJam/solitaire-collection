@@ -16,9 +16,9 @@ import { SettingsModal } from './components/modals/SettingsModal';
 import { loadGameplaySettings, saveGameplaySettings, type GameplaySettings } from './gameSettings';
 import { TopBar } from './components/TopBar';
 import type { BowlingCustomState } from './games/bowlingSolitaire';
-import { freecellGame } from './games/freecell';
+import { ROSTER } from './data/roster';
 import { getSavedGameTitle } from './savedGame';
-import { getDailyChallengeDate, getDailyChallengeSeed } from './dailyChallenge';
+import { getDailyChallengeDate, getDailyChallengeDetails, getDailyPersonalGoal } from './dailyChallenge';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePointerDrag } from './hooks/usePointerDrag';
 import { useSolitaireEngine } from './hooks/useSolitaireEngine';
@@ -56,7 +56,10 @@ export function App() {
   const anyModalOpen = rulesOpen || lobbyOpen || themesOpen || settingsOpen;
   const engine = useSolitaireEngine(anyModalOpen);
   const dailyChallengeDate = getDailyChallengeDate();
+  const dailyChallenge = getDailyChallengeDetails(ROSTER, dailyChallengeDate);
   const dailyChallengeCompleted = engine.dailyChallengeProgress.completedDates.includes(dailyChallengeDate);
+  const dailyChallengeGame = ROSTER.find((entry) => entry.id === dailyChallenge?.gameId)?.game;
+  const dailyPersonalGoal = getDailyPersonalGoal(dailyChallenge?.gameId ?? '', dailyChallenge?.gameId ? engine.stats[dailyChallenge.gameId] : undefined);
   const drag = usePointerDrag(
     engine.activeGame,
     engine.gameState,
@@ -151,8 +154,9 @@ export function App() {
   };
 
   const startDailyChallenge = () => {
-    setGamePreferences(recordRecentGame(freecellGame.id));
-    engine.handleNewGame(freecellGame, getDailyChallengeSeed(dailyChallengeDate), dailyChallengeDate);
+    if (!dailyChallenge || !dailyChallengeGame) return;
+    setGamePreferences(recordRecentGame(dailyChallengeGame.id));
+    engine.handleNewGame(dailyChallengeGame, dailyChallenge.seed, dailyChallengeDate);
     drag.resetDrag();
     setHintMove(null);
     setShowLegalMoves(false);
@@ -261,10 +265,13 @@ export function App() {
 
       <DealQualityBanner game={engine.activeGame} state={engine.gameState} />
 
-      {engine.activeGame.id === freecellGame.id && (
+      {dailyChallenge && (
         <div className="w-full px-3 pt-3 sm:px-5">
           <DailyChallengeBanner
             date={dailyChallengeDate}
+            gameTitle={dailyChallenge.gameTitle}
+            difficulty={dailyChallenge.difficulty}
+            personalGoal={dailyPersonalGoal}
             currentStreak={engine.dailyChallengeProgress.currentStreak}
             completed={dailyChallengeCompleted}
             onPlay={startDailyChallenge}

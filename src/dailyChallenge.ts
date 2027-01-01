@@ -76,3 +76,67 @@ export function clearDailyChallengeProgress(): void {
     // Ignore storage errors.
   }
 }
+
+export type DailyChallengeDifficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+export interface DailyChallengeGame {
+  id: string;
+  title: string;
+}
+export interface DailyChallengeDetails {
+  date: string;
+  gameId: string;
+  gameTitle: string;
+  difficulty: DailyChallengeDifficulty;
+  seed: number;
+  objective: string;
+}
+
+const DIFFICULTY_BY_GAME: Record<string, DailyChallengeDifficulty> = {
+  klondike: 'Beginner',
+  freecell: 'Intermediate',
+  bowling: 'Beginner',
+  accordion: 'Expert',
+  spider: 'Intermediate',
+  'forty-thieves': 'Advanced',
+  'double-canfield': 'Advanced',
+  gargantua: 'Advanced',
+  'triple-klondike': 'Advanced',
+  'triple-yukon': 'Expert',
+  'triple-freecell': 'Advanced',
+  'quad-klondike': 'Expert',
+  'big-spider': 'Expert',
+  'four-deck-forty-thieves': 'Expert',
+};
+
+/** A UTC-day rotation shared by every player; the deal seed is date-derived. */
+export function getDailyChallengeDetails(games: DailyChallengeGame[], dateKey = getDailyChallengeDate()): DailyChallengeDetails | null {
+  if (!games.length) return null;
+  const day = dayNumber(dateKey);
+  const index = ((day % games.length) + games.length) % games.length;
+  const game = games[index];
+  return {
+    date: dateKey,
+    gameId: game.id,
+    gameTitle: game.title,
+    difficulty: DIFFICULTY_BY_GAME[game.id] ?? 'Intermediate',
+    seed: getDailyChallengeSeed(dateKey),
+    objective: 'Win today’s shared deal to extend your daily streak.',
+  };
+}
+
+export function getDailyPersonalGoal(
+  gameId: string,
+  stats: { bestTimeSeconds: number | null; fewestMoves: number | null; bestBowlingScore: number | null } | undefined
+): string {
+  if (!stats) return 'Set your first personal record in this game.';
+  if (gameId === 'bowling' && stats.bestBowlingScore !== null) {
+    return `Personal goal: beat your Bowling high score of ${stats.bestBowlingScore}.`;
+  }
+  if (stats.bestTimeSeconds !== null) {
+    const minutes = Math.floor(stats.bestTimeSeconds / 60);
+    const seconds = stats.bestTimeSeconds % 60;
+    return `Personal goal: beat your best time of ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.`;
+  }
+  if (stats.fewestMoves !== null) return `Personal goal: win in fewer than ${stats.fewestMoves} moves.`;
+  return 'Set your first personal record in this game.';
+}
