@@ -109,7 +109,7 @@ const DIFFICULTY_BY_GAME: Record<string, DailyChallengeDifficulty> = {
 };
 
 /** A UTC-day rotation shared by every player; the deal seed is date-derived. */
-export function getDailyChallengeDetails(dateKey = getDailyChallengeDate(), games: DailyChallengeGame[]): DailyChallengeDetails | null {
+export function getDailyChallengeDetails(games: DailyChallengeGame[], dateKey = getDailyChallengeDate()): DailyChallengeDetails | null {
   if (!games.length) return null;
   const day = dayNumber(dateKey);
   const index = ((day % games.length) + games.length) % games.length;
