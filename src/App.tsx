@@ -1,17 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadGamePreferences, recordRecentGame, toggleFavoriteGame, type GamePreferences } from './gamePreferences';
 import { soundEngine } from './audio';
 import { loadAudioSettings, saveAudioSettings, type AudioSettings } from './audioSettings';
 import { ColumnBoard } from './components/board/ColumnBoard';
 import { BowlingBoard } from './components/bowling/BowlingBoard';
 import { PlayingCard } from './components/card/Card';
-
+import { LobbyModal } from './components/modals/LobbyModal';
 import { DailyChallengeBanner } from './components/DailyChallengeBanner';
-
-
-
-
-
+import { OutOfMovesModal } from './components/modals/OutOfMovesModal';
+import { RulesModal } from './components/modals/RulesModal';
+import { VictoryModal } from './components/modals/VictoryModal';
+import { ThemeModal } from './components/ThemeModal';
+import { SettingsModal } from './components/modals/SettingsModal';
 import { loadGameplaySettings, saveGameplaySettings, type GameplaySettings } from './gameSettings';
 import { TopBar } from './components/TopBar';
 import type { BowlingCustomState } from './games/bowlingSolitaire';
@@ -25,13 +25,6 @@ import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from
 import type { GameDefinition } from './types';
 import { findAvailableMoves, findBestHintMove, type HintMove } from './utils/boardChecks';
 import { explainHintMove } from './utils/hintExplanations';
-
-const LobbyModal = lazy(() => import('./components/modals/LobbyModal').then((module) => ({ default: module.LobbyModal })));
-const OutOfMovesModal = lazy(() => import('./components/modals/OutOfMovesModal').then((module) => ({ default: module.OutOfMovesModal })));
-const RulesModal = lazy(() => import('./components/modals/RulesModal').then((module) => ({ default: module.RulesModal })));
-const VictoryModal = lazy(() => import('./components/modals/VictoryModal').then((module) => ({ default: module.VictoryModal })));
-const ThemeModal = lazy(() => import('./components/ThemeModal').then((module) => ({ default: module.ThemeModal })));
-const SettingsModal = lazy(() => import('./components/modals/SettingsModal').then((module) => ({ default: module.SettingsModal })));
 
 function loadFeltThemeId(): FeltThemeId {
   const saved = localStorage.getItem('solitaire-felt');
@@ -383,78 +376,66 @@ export function App() {
         </div>
       )}
 
-      <Suspense fallback={null}>
-        {settingsOpen && (
-          <SettingsModal
-            open={settingsOpen}
-            settings={gameplaySettings}
-            audioSettings={audioSettings}
-            onChange={(next) => setGameplaySettings(saveGameplaySettings(next))}
-            onAudioChange={(next) => setAudioSettings(saveAudioSettings(next))}
-            onClose={() => setSettingsOpen(false)}
-          />
-        )}
+      <SettingsModal
+        open={settingsOpen}
+        settings={gameplaySettings}
+        audioSettings={audioSettings}
+        onChange={(next) => setGameplaySettings(saveGameplaySettings(next))}
+        onAudioChange={(next) => setAudioSettings(saveAudioSettings(next))}
+        onClose={() => setSettingsOpen(false)}
+      />
 
-        {themesOpen && (
-          <ThemeModal
-            open={themesOpen}
-            feltThemeId={feltThemeId}
-            cardBackId={cardBackId}
-            onSelectFelt={(id) => {
-              setFeltThemeId(id);
-              localStorage.setItem('solitaire-felt', id);
-            }}
-            onSelectCardBack={(id) => {
-              setCardBackId(id);
-              localStorage.setItem('solitaire-back', id);
-            }}
-            onClose={() => setThemesOpen(false)}
-          />
-        )}
+      <ThemeModal
+        open={themesOpen}
+        feltThemeId={feltThemeId}
+        cardBackId={cardBackId}
+        onSelectFelt={(id) => {
+          setFeltThemeId(id);
+          localStorage.setItem('solitaire-felt', id);
+        }}
+        onSelectCardBack={(id) => {
+          setCardBackId(id);
+          localStorage.setItem('solitaire-back', id);
+        }}
+        onClose={() => setThemesOpen(false)}
+      />
 
-        {rulesOpen && <RulesModal open={rulesOpen} activeGame={engine.activeGame} onClose={() => setRulesOpen(false)} />}
+      <RulesModal open={rulesOpen} activeGame={engine.activeGame} onClose={() => setRulesOpen(false)} />
 
-        {engine.showOutOfMovesModal && (
-          <OutOfMovesModal
-            open={engine.showOutOfMovesModal}
-            canUndo={engine.history.length > 0}
-            onUndo={() => {
-              engine.handleUndo();
-              drag.resetDrag();
-            }}
-            onNewDeal={() => selectAndStartGame(engine.activeGame)}
-            onDismiss={engine.dismissOutOfMoves}
-          />
-        )}
+      <OutOfMovesModal
+        open={engine.showOutOfMovesModal}
+        canUndo={engine.history.length > 0}
+        onUndo={() => {
+          engine.handleUndo();
+          drag.resetDrag();
+        }}
+        onNewDeal={() => selectAndStartGame(engine.activeGame)}
+        onDismiss={engine.dismissOutOfMoves}
+      />
 
-        {engine.gameState.won && (
-          <VictoryModal
-            activeGame={engine.activeGame}
-            gameState={engine.gameState}
-            elapsedTimeText={formatTime(engine.elapsedSeconds)}
-            bowlingCustom={bowlingCustom}
-            dailyChallengeCompleted={Boolean(engine.activeDailyChallengeDate && engine.dailyChallengeProgress.completedDates.includes(engine.activeDailyChallengeDate))}
-            celebrationsEnabled={gameplaySettings.celebrationsEnabled}
-            personalBestLabels={personalBestLabels}
-            onNewDeal={() => selectAndStartGame(engine.activeGame)}
-            onOpenLobby={() => setLobbyOpen(true)}
-          />
-        )}
+      <VictoryModal
+        activeGame={engine.activeGame}
+        gameState={engine.gameState}
+        elapsedTimeText={formatTime(engine.elapsedSeconds)}
+        bowlingCustom={bowlingCustom}
+        dailyChallengeCompleted={Boolean(engine.activeDailyChallengeDate && engine.dailyChallengeProgress.completedDates.includes(engine.activeDailyChallengeDate))}
+        celebrationsEnabled={gameplaySettings.celebrationsEnabled}
+        personalBestLabels={personalBestLabels}
+        onNewDeal={() => selectAndStartGame(engine.activeGame)}
+        onOpenLobby={() => setLobbyOpen(true)}
+      />
 
-        {lobbyOpen && (
-          <LobbyModal
-            open={lobbyOpen}
-            activeGameId={engine.activeGame.id}
-            stats={engine.stats}
-            onSelectGame={selectAndStartGame}
-            onResetStats={engine.resetAllStats}
-            favoriteGameIds={gamePreferences.favoriteGameIds}
-            recentGameIds={gamePreferences.recentGameIds}
-            onToggleFavorite={(gameId) => setGamePreferences(toggleFavoriteGame(gameId))}
-            onClose={() => setLobbyOpen(false)}
-          />
-        )}
-      </Suspense>
+      <LobbyModal
+        open={lobbyOpen}
+        activeGameId={engine.activeGame.id}
+        stats={engine.stats}
+        onSelectGame={selectAndStartGame}
+        onResetStats={engine.resetAllStats}
+        favoriteGameIds={gamePreferences.favoriteGameIds}
+        recentGameIds={gamePreferences.recentGameIds}
+        onToggleFavorite={(gameId) => setGamePreferences(toggleFavoriteGame(gameId))}
+        onClose={() => setLobbyOpen(false)}
+      />
     </div>
   );
 }
