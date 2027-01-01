@@ -118,6 +118,7 @@ export function App() {
       setLobbyOpen(false);
       setRulesOpen(false);
       setThemesOpen(false);
+      setSettingsOpen(false);
     },
   });
 
