@@ -89,7 +89,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
       >
         {revealedCard && (
           <div className="w-full absolute inset-0 pointer-events-none">
-            <PlayingCard card={revealedCard} cardBackId={cardBackId} draggable={false} />
+            <PlayingCard card={revealedCard} cardBackId={cardBackId} draggable={false} style={cardWidthStyle} />
           </div>
         )}
         {topCard ? (
@@ -108,6 +108,7 @@ export const TopSlotsRow: React.FC<TopSlotsRowProps> = ({
               cardBackId={cardBackId}
               selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
               draggable={false}
+              style={cardWidthStyle}
             />
           </div>
         ) : (
