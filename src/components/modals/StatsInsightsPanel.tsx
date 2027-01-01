@@ -4,6 +4,7 @@ import { createStatsBackup, parseStatsBackup, restoreStatsBackup } from '../../s
 import type { GameHistoryEntry } from '../../gameHistory';
 import { formatShortDuration } from '../../stats';
 import { ROSTER } from '../../data/roster';
+import { StrategyCoachPanel } from './StrategyCoachPanel';
 
 export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ history }) => {
   const activity = useMemo(() => getRecentActivity(history), [history]);
@@ -22,7 +23,7 @@ export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ 
     catch (error) { setMessage(error instanceof Error ? error.message : 'Could not restore this backup.'); }
   };
   const maxSessions = Math.max(1, ...activity.map((day) => day.sessions));
-  return <section aria-label="Statistics insights" className="mb-5 rounded-xl border border-amber-200/15 bg-black/10 p-4">
+  return <section aria-label="Statistics insights" className="mb-5 rounded-xl border border-amber-200/15 bg-black/10 p-4">\n    <StrategyCoachPanel history={history} />
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="text-sm font-bold text-amber-100">Your last seven days</h4><p className="text-[11px] text-emerald-100/50">Based on the latest 100 sessions stored in this browser.</p></div>
       <div className="flex gap-2"><button type="button" onClick={exportBackup} className="rounded-lg border border-amber-200/25 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-200/10">Export backup</button>
         <label className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-emerald-100 hover:bg-white/5">Import backup<input aria-label="Import statistics backup" type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void importBackup(event.target.files?.[0])} /></label></div></div>
