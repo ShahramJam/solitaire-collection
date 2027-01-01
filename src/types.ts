@@ -86,6 +86,19 @@ export interface GameDefinition {
   checkWin: (state: GameState) => boolean;
 }
 
+
+/** A small deterministic PRNG used for reproducible deals and regression tests. */
+export function createSeededRandom(seed: number): () => number {
+  let value = seed >>> 0;
+  return () => {
+    value += 0x6D2B79F5;
+    let next = value;
+    next = Math.imul(next ^ (next >>> 15), next | 1);
+    next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export function createDeck(deckIndex: DeckIndex, faceUp = false): Card[] {
   const suits: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
   const cards: Card[] = [];
