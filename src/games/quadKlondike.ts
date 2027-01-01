@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   type GameDefinition,
   type GameState,
@@ -44,8 +45,8 @@ export const quadKlondikeGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 16,
 
-  setup(): GameState {
-    const deck = createMultiDeck(4, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(4, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = new Array<Pile>();
 
     piles.push({ id: 'stock', type: 'stock', cards: new Array(), label: 'Stock' });
