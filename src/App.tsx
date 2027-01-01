@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadGamePreferences, recordRecentGame, toggleFavoriteGame, type GamePreferences } from './gamePreferences';
 import { soundEngine } from './audio';
+import { loadAudioSettings, saveAudioSettings, type AudioSettings } from './audioSettings';
 import { ColumnBoard } from './components/board/ColumnBoard';
 import { BowlingBoard } from './components/bowling/BowlingBoard';
 import { PlayingCard } from './components/card/Card';
@@ -41,9 +42,8 @@ export function App() {
   const [themesOpen, setThemesOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gameplaySettings, setGameplaySettings] = useState<GameplaySettings>(() => loadGameplaySettings());
-  const [musicOn, setMusicOn] = useState(false);
-  const [sfxOn, setSfxOn] = useState(true);
-  const [muted, setMuted] = useState(false);
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
+  const previousWon = useRef(false);
   const [hintMove, setHintMove] = useState<HintMove | null>(null);
   const [showLegalMoves, setShowLegalMoves] = useState(false);
   const [gamePreferences, setGamePreferences] = useState<GamePreferences>(() => loadGamePreferences());
@@ -62,6 +62,15 @@ export function App() {
     engine.handleCardClickAction,
     engine.applyNewState
   );
+
+  useEffect(() => {
+    soundEngine.applySettings(audioSettings);
+  }, [audioSettings]);
+
+  useEffect(() => {
+    if (engine.gameState.won && !previousWon.current) soundEngine.playVictory();
+    previousWon.current = engine.gameState.won;
+  }, [engine.gameState.won]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = gameplaySettings.reducedMotion ? 'reduced' : 'full';
@@ -223,9 +232,9 @@ export function App() {
         autoCompleting={engine.autoCompleting}
         autoFoundationEnabled={engine.autoFoundationEnabled}
         canAutoFoundation={engine.activeGame.layoutMode === 'columns' && engine.gameState.piles.some((pile) => pile.type === 'foundation')}
-        musicOn={musicOn}
-        sfxOn={sfxOn}
-        muted={muted}
+        musicOn={audioSettings.musicEnabled}
+        sfxOn={audioSettings.sfxEnabled}
+        muted={audioSettings.muted}
         onOpenLobby={() => setLobbyOpen(true)}
         onOpenRules={() => setRulesOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
@@ -244,9 +253,9 @@ export function App() {
           setHintMove(null);
         }}
         onNewDeal={() => selectAndStartGame(engine.activeGame)}
-        onToggleMusic={() => setMusicOn(soundEngine.toggleMusic())}
-        onToggleSfx={() => setSfxOn(soundEngine.toggleSfx())}
-        onToggleMute={() => setMuted(soundEngine.toggleMute())}
+        onToggleMusic={() => setAudioSettings((current) => saveAudioSettings({ ...current, musicEnabled: soundEngine.toggleMusic() }))}
+        onToggleSfx={() => setAudioSettings((current) => saveAudioSettings({ ...current, sfxEnabled: soundEngine.toggleSfx() }))}
+        onToggleMute={() => setAudioSettings((current) => saveAudioSettings({ ...current, muted: soundEngine.toggleMute() }))}
       />
 
       {engine.activeGame.id === freecellGame.id && (
@@ -365,7 +374,9 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         settings={gameplaySettings}
+        audioSettings={audioSettings}
         onChange={(next) => setGameplaySettings(saveGameplaySettings(next))}
+        onAudioChange={(next) => setAudioSettings(saveAudioSettings(next))}
         onClose={() => setSettingsOpen(false)}
       />
 
