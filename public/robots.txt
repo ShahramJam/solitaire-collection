@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shahramjam.github.io/solitaire-collection/sitemap.xml
