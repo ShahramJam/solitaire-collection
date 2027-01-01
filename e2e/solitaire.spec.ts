@@ -175,14 +175,14 @@ test('audits every solitaire variant for responsive layout and consistent card d
       return {
         viewportWidth: document.documentElement.clientWidth,
         documentWidth: document.documentElement.scrollWidth,
-        card: cardRect ? { width: cardRect.width, height: cardRect.height } : null,
+        card: cardRect ? { width: cardRect.width, height: cardRect.height, inlineStyle: card?.getAttribute('style'), computedWidth: getComputedStyle(card!).width, parentWidth: card?.parentElement?.getBoundingClientRect().width, parentStyle: card?.parentElement?.getAttribute('style') } : null,
         slot: slotRect ? { width: slotRect.width, height: slotRect.height } : null,
       };
     });
 
     expect(layout.documentWidth, `${title}: page-level horizontal overflow`).toBeLessThanOrEqual(layout.viewportWidth);
     expect(layout.card, `${title}: no visible face-up card`).not.toBeNull();
-    expect(layout.card!.width, `${title}: card width below minimum`).toBeGreaterThanOrEqual(51);
+    expect(layout.card!.width, `${title}: card width below minimum; viewport=${layout.viewportWidth}; card=${JSON.stringify(layout.card)}`).toBeGreaterThanOrEqual(51);
     expect(layout.card!.height, `${title}: invalid card proportions`).toBeGreaterThan(layout.card!.width);
 
     if (referenceCardSize) {
