@@ -10,14 +10,24 @@ export interface StrategyCoachInsights {
   totalSessions: number;
   completedSessions: number;
   wins: number;
+  abandonedSessions: number;
   winRatePercent: number;
+  abandonmentRatePercent: number;
   averageWinningMoves: number | null;
   recentWinRatePercent: number | null;
   previousWinRatePercent: number | null;
   trendPoints: number | null;
   strongestGameId: string | null;
   focusGameId: string | null;
+  mostAbandonedGameId: string | null;
+  mostAbandonedRatePercent: number | null;
   mostPlayedGameIds: string[];
+}
+
+export interface GameRecommendation {
+  gameId: string;
+  kind: 'practice' | 'explore';
+  reason: string;
 }
 
 const STRATEGY_TIPS: Record<string, string> = {
@@ -48,6 +58,7 @@ function rate(wins: number, completed: number): number | null {
 export function getStrategyCoachInsights(history: GameHistoryEntry[], now = new Date()): StrategyCoachInsights {
   const completed = history.filter((entry) => entry.status === 'won' || entry.status === 'abandoned');
   const wins = completed.filter((entry) => entry.status === 'won');
+  const abandoned = completed.filter((entry) => entry.status === 'abandoned');
   const winningMoves = wins.map((entry) => entry.moves).filter((value): value is number => value !== null && Number.isFinite(value));
   const nowMs = now.getTime();
   const recent = completed.filter((entry) => {
@@ -61,16 +72,18 @@ export function getStrategyCoachInsights(history: GameHistoryEntry[], now = new 
   const recentWins = recent.filter((entry) => entry.status === 'won').length;
   const previousWins = previous.filter((entry) => entry.status === 'won').length;
 
-  const perGame = new Map<string, { played: number; wins: number }>();
+  const perGame = new Map<string, { played: number; wins: number; abandoned: number }>();
   for (const entry of completed) {
-    const value = perGame.get(entry.gameId) ?? { played: 0, wins: 0 };
+    const value = perGame.get(entry.gameId) ?? { played: 0, wins: 0, abandoned: 0 };
     value.played += 1;
     if (entry.status === 'won') value.wins += 1;
+    else value.abandoned += 1;
     perGame.set(entry.gameId, value);
   }
   const qualified = [...perGame.entries()].filter(([, value]) => value.played >= 3);
   const strongest = qualified.slice().sort((a, b) => (b[1].wins / b[1].played) - (a[1].wins / a[1].played) || b[1].played - a[1].played)[0];
   const focus = qualified.slice().sort((a, b) => (a[1].wins / a[1].played) - (b[1].wins / b[1].played) || b[1].played - a[1].played)[0];
+  const mostAbandoned = qualified.slice().sort((a, b) => (b[1].abandoned / b[1].played) - (a[1].abandoned / a[1].played) || b[1].played - a[1].played)[0];
   const mostPlayedGameIds = [...perGame.entries()]
     .sort((a, b) => b[1].played - a[1].played || a[0].localeCompare(b[0]))
     .slice(0, 3)
@@ -80,7 +93,9 @@ export function getStrategyCoachInsights(history: GameHistoryEntry[], now = new 
     totalSessions: history.length,
     completedSessions: completed.length,
     wins: wins.length,
+    abandonedSessions: abandoned.length,
     winRatePercent: rate(wins.length, completed.length) ?? 0,
+    abandonmentRatePercent: rate(abandoned.length, completed.length) ?? 0,
     averageWinningMoves: winningMoves.length ? Math.round(winningMoves.reduce((sum, value) => sum + value, 0) / winningMoves.length) : null,
     recentWinRatePercent: rate(recentWins, recent.length),
     previousWinRatePercent: rate(previousWins, previous.length),
@@ -89,6 +104,57 @@ export function getStrategyCoachInsights(history: GameHistoryEntry[], now = new 
       : null,
     strongestGameId: strongest?.[0] ?? null,
     focusGameId: focus?.[0] ?? null,
+    mostAbandonedGameId: mostAbandoned?.[0] ?? null,
+    mostAbandonedRatePercent: mostAbandoned ? rate(mostAbandoned[1].abandoned, mostAbandoned[1].played) : null,
     mostPlayedGameIds,
   };
+}
+
+export function getGameRecommendations(
+  history: GameHistoryEntry[],
+  availableGameIds: string[],
+): GameRecommendation[] {
+  const completed = history.filter((entry) => entry.status === 'won' || entry.status === 'abandoned');
+  const byGame = new Map<string, { played: number; wins: number }>();
+  for (const entry of completed) {
+    const current = byGame.get(entry.gameId) ?? { played: 0, wins: 0 };
+    current.played += 1;
+    if (entry.status === 'won') current.wins += 1;
+    byGame.set(entry.gameId, current);
+  }
+
+  const recommendations: GameRecommendation[] = [];
+  const qualified = [...byGame.entries()].filter(([, value]) => value.played >= 3);
+  const practice = qualified.sort((a, b) =>
+    (a[1].wins / a[1].played) - (b[1].wins / b[1].played) || b[1].played - a[1].played
+  )[0];
+  if (practice) {
+    const percent = Math.round((practice[1].wins / practice[1].played) * 100);
+    recommendations.push({
+      gameId: practice[0],
+      kind: 'practice',
+      reason: `Your win rate here is ${percent}% across ${practice[1].played} completed games. A few focused attempts could help strengthen this result.`,
+    });
+  }
+
+  const untried = availableGameIds.find((gameId) => !byGame.has(gameId));
+  if (untried) {
+    recommendations.push({
+      gameId: untried,
+      kind: 'explore',
+      reason: 'You have not recorded a completed game in this variant yet. Try it to broaden your collection and discover a new style of play.',
+    });
+  } else {
+    const leastPlayed = availableGameIds
+      .map((gameId, index) => ({ gameId, index, played: byGame.get(gameId)?.played ?? 0 }))
+      .sort((a, b) => a.played - b.played || a.index - b.index)[0];
+    if (leastPlayed) {
+      recommendations.push({
+        gameId: leastPlayed.gameId,
+        kind: 'explore',
+        reason: `You have completed only ${leastPlayed.played} ${leastPlayed.played === 1 ? 'game' : 'games'} in this variant, fewer than the rest of your collection. Give it another session.`,
+      });
+    }
+  }
+  return recommendations;
 }
