@@ -37,3 +37,10 @@ On supported browsers, use the browser's Install App option to add the collectio
 ```bash
 npm install
 npm run dev
+
+
+## Privacy and deployment
+
+- Read the [privacy notice](public/privacy.html) for the browser-local data model.
+- See [deployment notes](docs/DEPLOYMENT.md) for the current GitHub Pages setup and Azure Static Web Apps configuration.
+- The application is client-side only; no game API or database is required.
