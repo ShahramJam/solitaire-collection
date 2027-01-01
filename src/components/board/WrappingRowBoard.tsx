@@ -89,7 +89,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
             >
               {revealedCard && (
                 <div className="w-full absolute inset-0 pointer-events-none">
-                  <PlayingCard card={revealedCard} cardBackId={cardBackId} draggable={false} />
+                  <PlayingCard card={revealedCard} cardBackId={cardBackId} draggable={false} style={rowCardWidthStyle} />
                 </div>
               )}
 
@@ -106,6 +106,7 @@ export const WrappingRowBoard: React.FC<WrappingRowBoardProps> = ({
                   cardBackId={cardBackId}
                   selected={selected?.pileId === pile.id && selected.cardIndex === topIdx}
                   draggable={false}
+                  style={rowCardWidthStyle}
                 />
               </div>
 
