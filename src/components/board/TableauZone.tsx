@@ -3,6 +3,7 @@ import type { CardBackId } from '../../themes';
 import type { GameDefinition, GameState, Pile } from '../../types';
 import type { HintMove } from '../../utils/boardChecks';
 import { PlayingCard } from '../card/Card';
+import { rankLabel } from '../../types';
 import type { ActiveDragInfo } from './ColumnBoard';
 
 interface TableauZoneProps {
@@ -19,6 +20,8 @@ interface TableauZoneProps {
   pileRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
   onCardPointerDown: (e: React.PointerEvent<HTMLDivElement>, pile: Pile, idx: number) => void;
   onEmptySlotClick: (pile: Pile) => void;
+  onCardKeyboard: (pile: Pile, cardIndex: number, isDouble: boolean) => void;
+  onEmptySlotKeyboard: (pile: Pile) => void;
 }
 
 export const TableauZone: React.FC<TableauZoneProps> = ({
@@ -35,6 +38,8 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
   pileRefs,
   onCardPointerDown,
   onEmptySlotClick,
+  onCardKeyboard,
+  onEmptySlotKeyboard,
 }) => {
   const tableauPiles = gameState.piles.filter((p) => p.type === 'tableau');
   const isDraggingActive = Boolean(pointerDrag?.hasMoved);
@@ -82,6 +87,9 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
               paddingBottom: pile.cards.length > 1 ? `${totalStackOffset}px` : undefined,
             }}
             onClick={() => pile.cards.length === 0 && onEmptySlotClick(pile)}
+            role={pile.cards.length === 0 ? 'button' : undefined} tabIndex={pile.cards.length === 0 ? 0 : undefined}
+            aria-label={pile.cards.length === 0 ? `Empty tableau column ${pile.id}. Activate to place a selected card.` : undefined}
+            onKeyDown={(event) => { if (pile.cards.length === 0 && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEmptySlotKeyboard(pile); } }}
             className={`min-h-[340px] w-full min-w-0 shrink-0 rounded-lg relative flex flex-col transition-all ${
               isValidDrop
                 ? 'ring-2 ring-amber-400/90 bg-amber-400/10'
@@ -114,6 +122,10 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                   <div
                     key={card.id}
                     onPointerDown={(e) => onCardPointerDown(e, pile, idx)}
+                    role="button" tabIndex={card.faceUp ? 0 : -1} aria-disabled={!card.faceUp}
+                    aria-pressed={selected?.pileId === pile.id && idx >= selected.cardIndex}
+                    aria-label={`${card.faceUp ? 'Select' : 'Hidden'} ${rankLabel(card.rank)} of ${card.suit} from tableau column ${pile.id}`}
+                    onKeyDown={(event) => { if (card.faceUp && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onCardKeyboard(pile, idx, false); } }}
                     className={`w-full touch-none select-none rounded-lg ${
                       idx === 0 ? 'relative' : 'absolute left-0 right-0'
                     } ${isBeingDragged ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${
