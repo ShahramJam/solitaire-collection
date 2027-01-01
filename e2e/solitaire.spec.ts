@@ -104,7 +104,7 @@ test('provides a visible privacy notice and a readable standalone privacy page',
 });
 
 
-test('loads secondary modal code only when a player opens Settings', async ({ page }) => {
+test('loads statistics insights only when a player opens History', async ({ page }) => {
   const javascriptRequests = new Set<string>();
   page.on('request', (request) => {
     if (request.url().includes('/assets/') && request.url().endsWith('.js')) javascriptRequests.add(request.url());
@@ -114,7 +114,10 @@ test('loads secondary modal code only when a player opens Settings', async ({ pa
   await expect(page.getByRole('heading', { name: 'Klondike' })).toBeVisible();
   const initialJavaScriptRequests = javascriptRequests.size;
 
-  await page.getByRole('button', { name: /Settings/i }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Games (14)' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your next game' })).toBeVisible();
+  await page.getByRole('tab', { name: /History/i }).click();
+  await expect(page.getByRole('heading', { name: 'Recent games' })).toBeVisible();
+  await expect(page.getByText('Your last seven days')).toBeVisible();
   await expect.poll(() => javascriptRequests.size).toBeGreaterThan(initialJavaScriptRequests);
 });
