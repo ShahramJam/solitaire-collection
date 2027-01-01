@@ -6,6 +6,7 @@ import { formatShortDuration } from '../../stats';
 import { ROSTER } from '../../data/roster';
 import { StrategyCoachPanel } from './StrategyCoachPanel';
 import { WeeklyChallengesPanel } from './WeeklyChallengesPanel';
+import { PersonalRecordsPanel } from './PersonalRecordsPanel';
 
 export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ history }) => {
   const activity = useMemo(() => getRecentActivity(history), [history]);
@@ -28,6 +29,7 @@ export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ 
     <section aria-label="Statistics insights" className="mb-5 rounded-xl border border-amber-200/15 bg-black/10 p-4">
       <StrategyCoachPanel history={history} />
       <WeeklyChallengesPanel history={history} />
+      <PersonalRecordsPanel history={history} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h4 className="text-sm font-bold text-amber-100">Your last seven days</h4>
