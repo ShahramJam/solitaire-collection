@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   type GameDefinition,
   type GameState,
   type MoveResult,
@@ -44,8 +45,8 @@ export const accordionGame: GameDefinition = {
   layoutMode: 'wrapping-row',
   maxColumns: 13,
 
-  setup(): GameState {
-    const deck = createMultiDeck(1, true);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(1, true, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = deck.map((card, idx) => ({
       id: `row-${idx}`,
       type: 'row',
