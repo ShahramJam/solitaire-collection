@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StatsInsightsPanel } from './StatsInsightsPanel';
+import { GameGuideModal } from './GameGuideModal';
+import { hasCompletedTutorial } from '../../gameTutorials';
 import { ROSTER } from '../../data/roster';
 import { getGameHistory } from '../../gameHistory';
 import {
@@ -57,6 +59,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
   const [search, setSearch] = useState('');
   const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all');
   const [achievementFilter, setAchievementFilter] = useState<AchievementFilter>('all');
+  const [guideGame, setGuideGame] = useState<GameDefinition | null>(null);
 
   const summary = useMemo(() => getCollectionSummary(stats), [stats]);
   const achievements = useMemo(() => getAchievementProgress(stats), [stats]);
@@ -204,6 +207,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                         <div><p className="text-emerald-100/40">{entry.id === 'bowling' ? 'Best score' : 'Best time'}</p><p className="mt-0.5 font-mono font-bold text-amber-100/80">{entry.id === 'bowling' ? (gameStat?.bestBowlingScore ?? '—') : formatShortDuration(gameStat?.bestTimeSeconds ?? null)}</p></div>
                         <div className="col-span-2 flex items-center text-emerald-100/50">{wins} {wins === 1 ? 'Win' : 'Wins'} · {entry.id === 'bowling' ? '10-frame score' : `Best ${gameStat?.fewestMoves ?? '—'} moves`}</div>
                         <div className="flex justify-end gap-2">
+                          <button type="button" disabled={!playable} onClick={() => setGuideGame(entry.game ?? null)} aria-label="Open game tutorial" aria-describedby={`game-title-${entry.id}`} title={hasCompletedTutorial(entry.id) ? 'Review game tutorial' : 'Learn this game'} className="rounded-md px-2 py-1 text-[10px] font-bold text-emerald-100/70 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">{hasCompletedTutorial(entry.id) ? 'Guide ✓' : 'Learn'}</button>
                           <button type="button" disabled={!playable} onClick={() => onToggleFavorite(entry.id)} aria-label={favoriteGameIds.includes(entry.id) ? 'Remove from favorites' : 'Add to favorites'} aria-describedby={`game-title-${entry.id}`} aria-pressed={favoriteGameIds.includes(entry.id)}
                             className="rounded-md px-2 py-1 text-base text-amber-200 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-30">{favoriteGameIds.includes(entry.id) ? '★' : '☆'}</button>
                           <span className="self-center font-bold text-amber-200">{playable ? 'Play →' : 'Soon'}</span>
@@ -297,6 +301,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           )}
         </div>
       </div>
+      <GameGuideModal game={guideGame} onClose={() => setGuideGame(null)} onStartGame={(game) => { setGuideGame(null); onSelectGame(game); }} />
     </div>
   );
 };
