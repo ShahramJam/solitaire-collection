@@ -19,7 +19,7 @@ export interface SavedGame {
 function isGameState(value: unknown): value is GameState {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
-  if (!Array.isArray(state.piles) || !Number.isInteger(state.moves) || state.moves < 0 || typeof state.won !== 'boolean') return false;
+  if (!Array.isArray(state.piles) || typeof state.moves !== 'number' || !Number.isInteger(state.moves) || state.moves < 0 || typeof state.won !== 'boolean') return false;
   return state.piles.every((pile) =>
     pile && typeof pile.id === 'string' &&
     ['stock', 'waste', 'foundation', 'tableau', 'reserve', 'pin', 'row', 'freecell'].includes(pile.type) &&
