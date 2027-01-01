@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadGamePreferences, recordRecentGame, toggleFavoriteGame, type GamePreferences } from './gamePreferences';
 import { soundEngine } from './audio';
 import { loadAudioSettings, saveAudioSettings, type AudioSettings } from './audioSettings';
@@ -43,6 +43,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gameplaySettings, setGameplaySettings] = useState<GameplaySettings>(() => loadGameplaySettings());
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
+  const previousWon = useRef(false);
   const [hintMove, setHintMove] = useState<HintMove | null>(null);
   const [showLegalMoves, setShowLegalMoves] = useState(false);
   const [gamePreferences, setGamePreferences] = useState<GamePreferences>(() => loadGamePreferences());
@@ -65,6 +66,11 @@ export function App() {
   useEffect(() => {
     soundEngine.applySettings(audioSettings);
   }, [audioSettings]);
+
+  useEffect(() => {
+    if (engine.gameState.won && !previousWon.current) soundEngine.playVictory();
+    previousWon.current = engine.gameState.won;
+  }, [engine.gameState.won]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = gameplaySettings.reducedMotion ? 'reduced' : 'full';
