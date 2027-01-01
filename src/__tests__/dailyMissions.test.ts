@@ -49,7 +49,9 @@ describe('daily missions and seasonal rewards', () => {
     expect(before.points).toBe(105);
     expect(before.rewards[0].unlocked).toBe(true);
     expect(before.rewards[1].unlocked).toBe(false);
-    claimSeasonalReward(before.id, 'bronze');
+    claimSeasonalReward(before.id, 'silver', before.points);
+    expect(loadEngagementRewards().collectibles).toEqual([]);
+    claimSeasonalReward(before.id, 'bronze', before.points);
     expect(loadEngagementRewards().collectibles).toEqual(['🥉']);
     expect(loadEngagementRewards().claimedSeasonal[before.id]).toEqual(['bronze']);
   });

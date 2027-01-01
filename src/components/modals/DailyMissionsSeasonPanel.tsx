@@ -10,7 +10,7 @@ export const DailyMissionsSeasonPanel: React.FC<{ history: GameHistoryEntry[] }>
   const [rewards, setRewards] = useState(loadEngagementRewards);
   const season = useMemo(() => getSeasonSummary(history, new Date(), rewards), [history, rewards]);
   const claimDaily = (id: 'play-two' | 'win-one' | 'try-two') => setRewards(claimDailyMissionReward(daily.date, id));
-  const claimSeason = (id: string) => setRewards(claimSeasonalReward(season.id, id));
+  const claimSeason = (id: string) => setRewards(claimSeasonalReward(season.id, id, season.points));
   const dailyClaimed = rewards.claimedDaily[daily.date] ?? [];
 
   return (

@@ -105,7 +105,7 @@ export function claimDailyMissionReward(date: string, missionId: DailyMission['i
   return saveRewards({ ...state, tokens: state.tokens + rewardById[missionId], claimedDaily: { ...state.claimedDaily, [date]: [...claimed, missionId] } });
 }
 
-export function claimSeasonalReward(seasonId: string, rewardId: string): EngagementRewards {
+export function claimSeasonalReward(seasonId: string, rewardId: string, earnedPoints: number): EngagementRewards {
   const state = loadEngagementRewards();
   const claimed = state.claimedSeasonal[seasonId] ?? [];
   if (claimed.includes(rewardId)) return state;
@@ -113,7 +113,7 @@ export function claimSeasonalReward(seasonId: string, rewardId: string): Engagem
   const collectibleById = { bronze: '🥉', silver: '👑', gold: '🏵️' };
   const points = pointsById[rewardId as keyof typeof pointsById];
   const collectible = collectibleById[rewardId as keyof typeof collectibleById];
-  if (!points || !collectible) return state;
+  if (!points || !collectible || !Number.isFinite(earnedPoints) || earnedPoints < points) return state;
   return saveRewards({
     ...state,
     claimedSeasonal: { ...state.claimedSeasonal, [seasonId]: [...claimed, rewardId] },
