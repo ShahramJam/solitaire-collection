@@ -4,9 +4,11 @@ import { resolve } from 'node:path';
 
 const manifestPath = resolve('dist/.vite/manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const entry = Object.entries(manifest).find(([, chunk]) => chunk.isEntry && chunk.src === 'src/main.tsx');
+const entry = manifest['index.html']
+  ? ['index.html', manifest['index.html']]
+  : Object.entries(manifest).find(([, chunk]) => chunk.isEntry && chunk.file.endsWith('.js'));
 
-if (!entry) throw new Error('Could not find the src/main.tsx entry in the Vite build manifest.');
+if (!entry) throw new Error('Could not find the HTML or JavaScript entry in the Vite build manifest.');
 
 const visited = new Set();
 const javascript = new Set();
@@ -38,11 +40,11 @@ function rawSize(files) {
 
 const jsGzip = gzipSize(javascript);
 const cssGzip = gzipSize(stylesheets);
-const jsBudget = 350 * 1024;
-const cssBudget = 100 * 1024;
+const jsBudget = 150 * 1024;
+const cssBudget = 40 * 1024;
 
-console.log(`Initial JavaScript: ${(jsGzip / 1024).toFixed(1)} KiB gzip (${(rawSize(javascript) / 1024).toFixed(1)} KiB raw) / 350 KiB budget`);
-console.log(`Initial CSS: ${(cssGzip / 1024).toFixed(1)} KiB gzip (${(rawSize(stylesheets) / 1024).toFixed(1)} KiB raw) / 100 KiB budget`);
+console.log(`Initial JavaScript: ${(jsGzip / 1024).toFixed(1)} KiB gzip (${(rawSize(javascript) / 1024).toFixed(1)} KiB raw) / 150 KiB budget`);
+console.log(`Initial CSS: ${(cssGzip / 1024).toFixed(1)} KiB gzip (${(rawSize(stylesheets) / 1024).toFixed(1)} KiB raw) / 40 KiB budget`);
 
 if (jsGzip > jsBudget || cssGzip > cssBudget) {
   throw new Error('Initial-load compressed asset budget exceeded.');
