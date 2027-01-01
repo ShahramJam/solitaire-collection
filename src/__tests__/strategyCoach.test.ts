@@ -75,7 +75,7 @@ describe('personal strategy coach', () => {
     ];
     expect(getGameRecommendations(history, ['klondike', 'freecell'])).toContainEqual({
       gameId: 'klondike', kind: 'explore',
-      reason: 'You have completed only 1 games in this variant, fewer than the rest of your collection. Give it another session.',
+      reason: 'You have completed only 1 game in this variant, fewer than the rest of your collection. Give it another session.',
     });
   });
 });
