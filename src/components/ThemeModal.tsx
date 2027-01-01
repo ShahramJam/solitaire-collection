@@ -42,7 +42,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
         <header className="mb-5 flex items-center justify-between gap-3 border-b border-amber-400/20 pb-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-100/55">Make the table yours</p>
-            <h2 id="appearance-studio-title" className="mt-1 text-xl font-bold text-amber-100 sm:text-2xl">Appearance studio</h2>
+            <h2 id="appearance-studio-title" className="mt-1 text-xl font-bold text-amber-100 sm:text-2xl">Table &amp; Card Styles</h2>
             <p className="mt-1 text-xs text-emerald-100/65">Choose a felt and card back. Your choices stay in this browser.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close appearance studio" className="min-h-11 min-w-11 rounded-lg border border-white/15 text-xl text-emerald-50 hover:bg-white/10">×</button>
