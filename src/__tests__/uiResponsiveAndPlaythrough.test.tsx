@@ -56,10 +56,11 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
     expect(screen.queryByText(/Highlighted cards can move/i)).toBeNull();
   });
 
-  it('shows the FreeCell daily challenge only while FreeCell is active', () => {
+  it('shows the rotating daily challenge regardless of the active game', () => {
     setViewportSize(1366, 768);
     const { container } = render(<App />);
-    expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Daily Challenge' })).toBeTruthy();
+    expect(container.querySelector('.daily-challenge-banner')).not.toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('button', { name: /^FreeCell/i }));
@@ -67,8 +68,8 @@ describe('Responsive Viewports & Full 14-Game Live Playthroughs', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Games (14)' }));
     fireEvent.click(screen.getByRole('button', { name: /^Klondike$/i }));
-    expect(screen.queryByRole('heading', { name: 'Daily Challenge' })).toBeNull();
-    expect(container.querySelector('.daily-challenge-banner')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Daily Challenge' })).toBeTruthy();
+    expect(container.querySelector('.daily-challenge-banner')).not.toBeNull();
   });
 
   it('uses the same fixed card width for utility, foundation, tableau and Bowling slots', () => {
