@@ -137,3 +137,64 @@ test('boots and completes a basic move cycle without uncaught browser exceptions
 
   expect(pageErrors, 'uncaught browser exceptions').toEqual([]);
 });
+
+test('audits every solitaire variant for responsive layout and consistent card dimensions', async ({ page }) => {
+  const gameTitles = [
+    'Klondike',
+    'FreeCell',
+    'Bowling Solitaire',
+    'Accordion',
+    'Spider Solitaire',
+    'Forty Thieves',
+    'Canfield (Double)',
+    'Gargantua',
+    'Triple Klondike',
+    'Triple Yukon',
+    'Triple FreeCell',
+    'Quadruple Klondike',
+    'Big Spider',
+    'Four-Deck Forty Thieves',
+  ];
+  let referenceCardSize: { width: number; height: number } | null = null;
+
+  await page.goto('./');
+
+  for (const title of gameTitles) {
+    await page.getByRole('button', { name: /Games \(14\)/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Solitaire Collection Lobby' });
+    await expect(dialog).toBeVisible();
+    await dialog.locator('button', { hasText: title }).first().click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+    const layout = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('.playing-card-face-up');
+      const slot = document.querySelector<HTMLElement>('.card-slot');
+      const cardRect = card?.getBoundingClientRect();
+      const slotRect = slot?.getBoundingClientRect();
+      return {
+        viewportWidth: document.documentElement.clientWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        card: cardRect ? { width: cardRect.width, height: cardRect.height } : null,
+        slot: slotRect ? { width: slotRect.width, height: slotRect.height } : null,
+      };
+    });
+
+    expect(layout.documentWidth, `${title}: page-level horizontal overflow`).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.card, `${title}: no visible face-up card`).not.toBeNull();
+    expect(layout.card!.width, `${title}: card width below minimum`).toBeGreaterThanOrEqual(51);
+    expect(layout.card!.height, `${title}: invalid card proportions`).toBeGreaterThan(layout.card!.width);
+
+    if (referenceCardSize) {
+      expect(Math.abs(layout.card!.width - referenceCardSize.width), `${title}: card width changed between variants`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(layout.card!.height - referenceCardSize.height), `${title}: card height changed between variants`).toBeLessThanOrEqual(1.5);
+    } else {
+      referenceCardSize = layout.card;
+    }
+
+    if (layout.slot) {
+      expect(Math.abs(layout.slot.width - layout.card!.width), `${title}: slot/card width mismatch`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(layout.slot.height - layout.card!.height), `${title}: slot/card height mismatch`).toBeLessThanOrEqual(1.5);
+    }
+  }
+});
