@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   type Card,
   type GameDefinition,
   type GameState,
@@ -59,8 +60,8 @@ export const bigSpiderGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 16,
 
-  setup(): GameState {
-    const deck = createMultiDeck(4, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(4, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = [];
 
     // 1 Stock pile (112 remaining cards = 7 deals of 16 cards)
