@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { StatsInsightsPanel } from './StatsInsightsPanel';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
+const StatsInsightsPanel = lazy(() => import('./StatsInsightsPanel').then((module) => ({ default: module.StatsInsightsPanel })));
 import { GameGuideModal } from './GameGuideModal';
 import { hasCompletedTutorial } from '../../gameTutorials';
 import { ROSTER } from '../../data/roster';
@@ -227,7 +227,9 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
                 <h3 className="text-lg font-bold text-amber-100">Recent games</h3>
                 <p className="mt-1 text-xs text-emerald-100/55">Your latest 100 sessions, saved privately in this browser.</p>
               </div>
-              <StatsInsightsPanel history={gameHistory} />
+              <Suspense fallback={<p role="status" className="mb-4 text-xs text-emerald-100/55">Loading your insights…</p>}>
+                <StatsInsightsPanel history={gameHistory} />
+              </Suspense>
               {gameHistory.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-white/15 px-4 py-12 text-center">
                   <p className="text-lg font-semibold text-amber-100">Your table is waiting</p>

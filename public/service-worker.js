@@ -1,9 +1,11 @@
-const CACHE_NAME = 'royal-solitaire-shell-v1';
+const CACHE_NAME = 'royal-solitaire-shell-v2';
 const APP_SCOPE = new URL('./', self.location.href).pathname;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll([APP_SCOPE, APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'app-icon.svg']))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll([APP_SCOPE, APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'app-icon.svg'])
+    )
   );
   self.skipWaiting();
 });
@@ -23,26 +25,30 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    if (new URL(request.url).pathname !== APP_SCOPE) return;
     event.respondWith(
-      fetch(request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(APP_SCOPE, copy));
+      fetch(request).then(async (response) => {
+        if (response.ok) await caches.open(CACHE_NAME).then((cache) => cache.put(APP_SCOPE, response.clone()));
         return response;
       }).catch(async () => (await caches.match(APP_SCOPE)) || Response.error())
     );
     return;
   }
 
+  const url = new URL(request.url);
+  const isVersionedStaticAsset =
+    url.pathname.startsWith(APP_SCOPE + 'assets/') &&
+    !/\.(?:mp3|wav|ogg)$/i.test(url.pathname);
+
+  if (!isVersionedStaticAsset) return;
+
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request);
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
+      return response;
     })
   );
 });

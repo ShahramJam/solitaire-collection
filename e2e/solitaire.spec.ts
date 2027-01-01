@@ -102,3 +102,22 @@ test('provides a visible privacy notice and a readable standalone privacy page',
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByText(/does not send your cards, moves, scores/)).toBeVisible();
 });
+
+
+test('loads statistics insights only when a player opens History', async ({ page }) => {
+  const javascriptRequests = new Set<string>();
+  page.on('request', (request) => {
+    if (request.url().includes('/assets/') && request.url().endsWith('.js')) javascriptRequests.add(request.url());
+  });
+
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Klondike' })).toBeVisible();
+  const initialJavaScriptRequests = javascriptRequests.size;
+
+  await page.getByRole('button', { name: 'Games (14)' }).click();
+  await expect(page.getByRole('dialog', { name: 'Solitaire Collection Lobby' })).toBeVisible();
+  await page.getByRole('tab', { name: /History/i }).click();
+  await expect(page.getByRole('heading', { name: 'Recent games' })).toBeVisible();
+  await expect(page.getByText('Your last seven days')).toBeVisible();
+  await expect.poll(() => javascriptRequests.size).toBeGreaterThan(initialJavaScriptRequests);
+});
