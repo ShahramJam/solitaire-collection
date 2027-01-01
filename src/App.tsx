@@ -161,6 +161,20 @@ export function App() {
       ? (engine.gameState.custom as unknown as BowlingCustomState | undefined)
       : undefined;
 
+  const activeGameStats = engine.stats[engine.activeGame.id];
+  const personalBestLabels = engine.gameState.won && activeGameStats
+    ? [
+        ...(bowlingCustom
+          ? activeGameStats.bestBowlingScore === (bowlingCustom.frames?.at(-1)?.cumulativeScore ?? 0)
+            ? ['New high score in Bowling Solitaire']
+            : []
+          : [
+              ...(activeGameStats.bestTimeSeconds === engine.elapsedSeconds ? ['Fastest victory for this game'] : []),
+              ...(activeGameStats.fewestMoves === engine.gameState.moves ? ['Fewest moves for this game'] : []),
+            ]),
+      ]
+    : [];
+
   return (
     <div
       style={{ background: activeFelt.backgroundCss }}
@@ -390,6 +404,7 @@ export function App() {
         bowlingCustom={bowlingCustom}
         dailyChallengeCompleted={Boolean(engine.activeDailyChallengeDate && engine.dailyChallengeProgress.completedDates.includes(engine.activeDailyChallengeDate))}
         celebrationsEnabled={gameplaySettings.celebrationsEnabled}
+        personalBestLabels={personalBestLabels}
         onNewDeal={() => selectAndStartGame(engine.activeGame)}
         onOpenLobby={() => setLobbyOpen(true)}
       />

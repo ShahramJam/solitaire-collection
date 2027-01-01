@@ -30,6 +30,26 @@ describe('collection lobby experience', () => {
     expect(screen.queryByRole('button', { name: /Klondike/i })).toBeNull();
   });
 
+  it('filters the trophy cabinet and prioritizes unlocked milestones', () => {
+    localStorage.setItem('solitaire-collection-stats-v1', JSON.stringify({
+      klondike: { wins: 1, bestTimeSeconds: 120, fewestMoves: 30, bestBowlingScore: null, dealsStarted: 1 },
+    }));
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Games \(14\)/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Achievements/i }));
+
+    const progressSummary = screen.getByText('Collection progress').parentElement?.textContent ?? '';
+    expect(progressSummary).toContain('1');
+    expect(progressSummary).toContain('15 unlocked');
+    fireEvent.click(screen.getByRole('button', { name: 'Unlocked' }));
+    expect(screen.getByText('First Victory')).toBeTruthy();
+    expect(screen.queryByText('On a Roll')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'In progress' }));
+    expect(screen.queryByText('First Victory')).toBeNull();
+    expect(screen.getByText('On a Roll')).toBeTruthy();
+  });
+
   it('shows recent sessions in the lobby history tab', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /New Deal/i }));
