@@ -84,7 +84,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: background-color 180ms ease, outline-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .card-slot--foundation {
