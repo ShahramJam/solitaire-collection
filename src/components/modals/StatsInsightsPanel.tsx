@@ -7,6 +7,7 @@ import { ROSTER } from '../../data/roster';
 import { StrategyCoachPanel } from './StrategyCoachPanel';
 import { WeeklyChallengesPanel } from './WeeklyChallengesPanel';
 import { PersonalRecordsPanel } from './PersonalRecordsPanel';
+import { DailyMissionsSeasonPanel } from './DailyMissionsSeasonPanel';
 
 export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ history }) => {
   const activity = useMemo(() => getRecentActivity(history), [history]);
@@ -27,6 +28,7 @@ export const StatsInsightsPanel: React.FC<{ history: GameHistoryEntry[] }> = ({ 
   const maxSessions = Math.max(1, ...activity.map((day) => day.sessions));
   return (
     <section aria-label="Statistics insights" className="mb-5 rounded-xl border border-amber-200/15 bg-black/10 p-4">
+      <DailyMissionsSeasonPanel history={history} />
       <StrategyCoachPanel history={history} />
       <WeeklyChallengesPanel history={history} />
       <PersonalRecordsPanel history={history} />
