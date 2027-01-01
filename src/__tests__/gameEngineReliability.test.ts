@@ -8,6 +8,13 @@ function cardIds(state: GameState): string[] {
   return state.piles.flatMap((pile) => pile.cards.map((card) => card.id)).sort();
 }
 
+function expectCardConservation(game: GameDefinition, state: GameState, expectedIds: string[]): void {
+  const cards = state.piles.flatMap((pile) => pile.cards);
+  expect(cards, game.id).toHaveLength(expectedIds.length);
+  expect(cardIds(state), game.id).toEqual(expectedIds);
+  expect(new Set(state.piles.map((pile) => pile.id)).size, `${game.id}: duplicate pile IDs`).toBe(state.piles.length);
+}
+
 function expectValidInitialState(game: GameDefinition, state: GameState): void {
   const expectedCards = game.id === 'bowling' ? 40 : game.decks * 52;
   const cards = state.piles.flatMap((pile) => pile.cards);
@@ -46,55 +53,60 @@ function findFirstLegalMove(game: GameDefinition, state: GameState) {
 
 describe('Game engine reliability across the complete collection', () => {
   it.each(games)('%s starts with a complete, internally consistent deal', (_id, game) => {
-    const state = game.setup();
+    const state = game.setup(32027);
     expectValidInitialState(game, state);
   });
 
   it.each(games)('%s preserves every card when its first legal move is applied', (_id, game) => {
-    const state = game.setup();
+    const state = game.setup(32027);
     const before = cardIds(state);
     const originalSnapshot = JSON.stringify(state);
     const move = findFirstLegalMove(game, state);
 
     if (move) {
-      const result = game.onDrop(
-        state,
-        move.sourcePileId,
-        move.cardIndex,
-        move.targetPileId
-      );
-
+      const result = game.onDrop(state, move.sourcePileId, move.cardIndex, move.targetPileId);
       expect(result.moved, game.id).toBe(true);
-      expect(result.piles.flatMap((pile) => pile.cards.map((card) => card.id)).sort()).toEqual(before);
+      expectCardConservation(game, { ...state, piles: result.piles }, before);
       expect(JSON.stringify(state), `${game.id}: onDrop mutated its input state`).toBe(originalSnapshot);
-      expect(new Set(result.piles.map((pile) => pile.id)).size, game.id).toBe(result.piles.length);
     } else {
       // Some variants can begin in a deal with no immediately available drag move.
       expect(state.piles.length, game.id).toBeGreaterThan(0);
     }
   });
 
-  it.each(games)('%s does not mutate its deal when a move is rejected', (_id, game) => {
-    const state = game.setup();
+  it.each(games)('%s rejects an invalid move without mutating its deal', (_id, game) => {
+    const state = game.setup(32027);
     const originalSnapshot = JSON.stringify(state);
     const firstPile = state.piles[0];
-
     const result = game.onDrop(state, firstPile.id, -1, firstPile.id);
 
     expect(result.moved, game.id).toBe(false);
     expect(JSON.stringify(state), `${game.id}: rejected move mutated its input state`).toBe(originalSnapshot);
   });
 
-  it.each(games)('%s preserves its cards when stock interactions are attempted', (_id, game) => {
-    const state = game.setup();
+  it.each(games)('%s preserves card identity and input state during stock interactions', (_id, game) => {
+    const state = game.setup(32027);
     const before = cardIds(state);
     const originalSnapshot = JSON.stringify(state);
+    const stockPiles = state.piles.filter((pile) => pile.type === 'stock' && pile.cards.length > 0);
 
-    for (const stock of state.piles.filter((pile) => pile.type === 'stock' && pile.cards.length > 0)) {
-      game.onCardClick(state, stock.id, stock.cards.length - 1, false);
+    for (const stock of stockPiles) {
+      const result = game.onCardClick(state, stock.id, stock.cards.length - 1, false);
+      if (result.moved) expectCardConservation(game, { ...state, piles: result.piles }, before);
     }
 
     expect(cardIds(state), game.id).toEqual(before);
     expect(JSON.stringify(state), `${game.id}: stock interaction mutated its input state`).toBe(originalSnapshot);
+  });
+
+  it.each(games)('%s evaluates win state without mutating the board', (_id, game) => {
+    const state = game.setup(32027);
+    const snapshot = JSON.stringify(state);
+    const firstResult = game.checkWin(state);
+    const secondResult = game.checkWin(state);
+
+    expect(firstResult, game.id).toBe(false);
+    expect(secondResult, game.id).toBe(firstResult);
+    expect(JSON.stringify(state), `${game.id}: checkWin mutated its input state`).toBe(snapshot);
   });
 });

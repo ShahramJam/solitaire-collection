@@ -141,6 +141,7 @@ export const TableauZone: React.FC<TableauZoneProps> = ({
                       cardBackId={cardBackId}
                       selected={isSelected}
                       draggable={false}
+                      style={cardWidthStyle}
                     />
                   </div>
                 );

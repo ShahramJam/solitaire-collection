@@ -59,6 +59,7 @@ export const BowlingPinsTriangle: React.FC<BowlingPinsTriangleProps> = ({
                       cardBackId={cardBackId}
                       selected={isSelected}
                       draggable={false}
+                      style={cardWidthStyle}
                     />
                   )}
                   {!isKnocked && !exposed && (
