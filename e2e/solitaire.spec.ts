@@ -102,3 +102,19 @@ test('provides a visible privacy notice and a readable standalone privacy page',
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByText(/does not send your cards, moves, scores/)).toBeVisible();
 });
+
+
+test('loads secondary modal code only when a player opens Settings', async ({ page }) => {
+  const javascriptRequests = new Set<string>();
+  page.on('request', (request) => {
+    if (request.url().includes('/assets/') && request.url().endsWith('.js')) javascriptRequests.add(request.url());
+  });
+
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Klondike' })).toBeVisible();
+  const initialJavaScriptRequests = javascriptRequests.size;
+
+  await page.getByRole('button', { name: /Settings/i }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect.poll(() => javascriptRequests.size).toBeGreaterThan(initialJavaScriptRequests);
+});
