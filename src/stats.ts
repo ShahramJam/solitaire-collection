@@ -124,6 +124,10 @@ export function getAchievementProgress(stats: StatsMap): Achievement[] {
     { id: 'daily-first', title: 'Daily Devotee', description: 'Complete your first Daily Challenge.', icon: '📅', progress: daily.completedDates.length, target: 1, unlocked: daily.completedDates.length >= 1 },
     { id: 'daily-three', title: 'Three-Day Rhythm', description: 'Build a three-day Daily Challenge streak.', icon: '🔥', progress: daily.bestStreak, target: 3, unlocked: daily.bestStreak >= 3 },
     { id: 'daily-seven', title: 'Weekly Champion', description: 'Build a seven-day Daily Challenge streak.', icon: '👑', progress: daily.bestStreak, target: 7, unlocked: daily.bestStreak >= 7 },
+    { id: 'hundred-wins', title: 'Century Club', description: 'Collect one hundred victories across the collection.', icon: '💯', progress: totalWins, target: 100, unlocked: totalWins >= 100 },
+    { id: 'ten-variants', title: 'Explorer Elite', description: 'Win ten different solitaire variants.', icon: '🧭', progress: distinctGamesWon, target: 10, unlocked: distinctGamesWon >= 10 },
+    { id: 'all-variants', title: 'Royal Collection', description: 'Win every playable game variant in the collection.', icon: '👑', progress: distinctGamesWon, target: 14, unlocked: distinctGamesWon >= 14 },
+    { id: 'daily-thirty', title: 'Month of Mastery', description: 'Build a thirty-day Daily Challenge streak.', icon: '🌟', progress: daily.bestStreak, target: 30, unlocked: daily.bestStreak >= 30 },
   ];
 
   return items;

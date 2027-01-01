@@ -10,6 +10,8 @@ import { OutOfMovesModal } from './components/modals/OutOfMovesModal';
 import { RulesModal } from './components/modals/RulesModal';
 import { VictoryModal } from './components/modals/VictoryModal';
 import { ThemeModal } from './components/ThemeModal';
+import { SettingsModal } from './components/modals/SettingsModal';
+import { loadGameplaySettings, saveGameplaySettings, type GameplaySettings } from './gameSettings';
 import { TopBar } from './components/TopBar';
 import type { BowlingCustomState } from './games/bowlingSolitaire';
 import { freecellGame } from './games/freecell';
@@ -36,6 +38,8 @@ export function App() {
   const [lobbyOpen, setLobbyOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gameplaySettings, setGameplaySettings] = useState<GameplaySettings>(() => loadGameplaySettings());
   const [musicOn, setMusicOn] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -47,7 +51,7 @@ export function App() {
   const [cardBackId, setCardBackId] = useState<CardBackId>(loadCardBackId);
 
   const activeFelt = FELT_THEMES.find((f) => f.id === feltThemeId) || FELT_THEMES.at(0)!;
-  const anyModalOpen = rulesOpen || lobbyOpen || themesOpen;
+  const anyModalOpen = rulesOpen || lobbyOpen || themesOpen || settingsOpen;
   const engine = useSolitaireEngine(anyModalOpen);
   const dailyChallengeDate = getDailyChallengeDate();
   const dailyChallengeCompleted = engine.dailyChallengeProgress.completedDates.includes(dailyChallengeDate);
@@ -57,6 +61,11 @@ export function App() {
     engine.handleCardClickAction,
     engine.applyNewState
   );
+
+  useEffect(() => {
+    document.documentElement.dataset.motion = gameplaySettings.reducedMotion ? 'reduced' : 'full';
+    return () => { delete document.documentElement.dataset.motion; };
+  }, [gameplaySettings.reducedMotion]);
 
   useEffect(() => {
     if (!hintMove) return;
@@ -92,7 +101,7 @@ export function App() {
     canUndo: engine.history.length > 0,
     canRedo: engine.canRedo,
     canAutoComplete: engine.canAutoComplete && !engine.autoCompleting,
-    canHint: engine.activeGame.layoutMode !== 'pyramid' && !engine.isOutOfMoves && !engine.gameState.won,
+    canHint: gameplaySettings.hintsEnabled && engine.activeGame.layoutMode !== 'pyramid' && !engine.isOutOfMoves && !engine.gameState.won,
     onUndo: () => {
       engine.handleUndo();
       drag.resetDrag();
@@ -109,6 +118,7 @@ export function App() {
       setLobbyOpen(false);
       setRulesOpen(false);
       setThemesOpen(false);
+      setSettingsOpen(false);
     },
   });
 
@@ -165,7 +175,7 @@ export function App() {
         isOutOfMoves={engine.isOutOfMoves}
         canUndo={engine.history.length > 0}
         canRedo={engine.canRedo}
-        canHint={engine.activeGame.layoutMode !== 'pyramid'}
+        canHint={gameplaySettings.hintsEnabled && engine.activeGame.layoutMode !== 'pyramid'}
         canShowMoves={engine.activeGame.layoutMode !== 'pyramid' && !engine.gameState.won}
         showingMoves={showLegalMoves}
         onToggleMoves={() => { setShowLegalMoves((value) => !value); setHintMove(null); }}
@@ -179,6 +189,7 @@ export function App() {
         onOpenLobby={() => setLobbyOpen(true)}
         onOpenRules={() => setRulesOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
         onHint={handleHint}
         onAutoComplete={() => { engine.setAutoFoundationEnabled(false); engine.setAutoCompleting(true); }}
         onToggleAutoFoundation={() => { engine.setAutoCompleting(false); engine.setAutoFoundationEnabled((enabled) => !enabled); }}
@@ -311,6 +322,13 @@ export function App() {
         </div>
       )}
 
+      <SettingsModal
+        open={settingsOpen}
+        settings={gameplaySettings}
+        onChange={(next) => setGameplaySettings(saveGameplaySettings(next))}
+        onClose={() => setSettingsOpen(false)}
+      />
+
       <ThemeModal
         open={themesOpen}
         feltThemeId={feltThemeId}
@@ -345,6 +363,7 @@ export function App() {
         elapsedTimeText={formatTime(engine.elapsedSeconds)}
         bowlingCustom={bowlingCustom}
         dailyChallengeCompleted={Boolean(engine.activeDailyChallengeDate && engine.dailyChallengeProgress.completedDates.includes(engine.activeDailyChallengeDate))}
+        celebrationsEnabled={gameplaySettings.celebrationsEnabled}
         onNewDeal={() => selectAndStartGame(engine.activeGame)}
         onOpenLobby={() => setLobbyOpen(true)}
       />
