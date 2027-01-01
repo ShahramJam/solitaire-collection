@@ -1,5 +1,6 @@
 import {
   createDeck,
+  createSeededRandom,
   shuffleCards,
   type Card,
   type GameDefinition,
@@ -154,10 +155,11 @@ function recalculateScoreboard(frames: BowlingFrame[], rolls: number[]): Bowling
 function dealNewBowlingRound(
   existingFrames: BowlingFrame[],
   rollsHistory: number[],
-  nextFrame: number
+  nextFrame: number,
+  random: () => number = Math.random
 ): GameState {
   const rawDeck = createDeck(0, false).filter((c) => c.rank <= 10);
-  const deck = shuffleCards(rawDeck);
+  const deck = shuffleCards(rawDeck, random);
 
   const piles: Pile[] = new Array<Pile>();
   const rowMap = Array.of(0, 1, 1, 2, 2, 2, 3, 3, 3, 3);
@@ -350,7 +352,7 @@ export const bowlingSolitaireGame: GameDefinition = {
   layoutMode: 'pyramid',
   maxColumns: 4,
 
-  setup(): GameState {
+  setup(seed?: number): GameState {
     const initialFrames: BowlingFrame[] = Array.from({ length: 10 }, (_, idx) => ({
       frame: idx + 1,
       roll1: null,
@@ -361,7 +363,7 @@ export const bowlingSolitaireGame: GameDefinition = {
       cumulativeScore: null,
     }));
 
-    return dealNewBowlingRound(initialFrames, new Array<number>(), 1);
+    return dealNewBowlingRound(initialFrames, new Array<number>(), 1, seed === undefined ? Math.random : createSeededRandom(seed));
   },
 
   canDrag(): boolean {
