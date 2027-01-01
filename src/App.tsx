@@ -56,7 +56,7 @@ export function App() {
   const anyModalOpen = rulesOpen || lobbyOpen || themesOpen || settingsOpen;
   const engine = useSolitaireEngine(anyModalOpen);
   const dailyChallengeDate = getDailyChallengeDate();
-  const dailyChallenge = getDailyChallengeDetails(dailyChallengeDate, ROSTER);
+  const dailyChallenge = getDailyChallengeDetails(ROSTER, dailyChallengeDate);
   const dailyChallengeCompleted = engine.dailyChallengeProgress.completedDates.includes(dailyChallengeDate);
   const dailyChallengeGame = ROSTER.find((entry) => entry.id === dailyChallenge?.gameId)?.game;
   const dailyPersonalGoal = getDailyPersonalGoal(dailyChallenge?.gameId ?? '', dailyChallenge?.gameId ? engine.stats[dailyChallenge.gameId] : undefined);
