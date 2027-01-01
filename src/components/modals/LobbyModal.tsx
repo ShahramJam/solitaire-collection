@@ -301,7 +301,7 @@ export const LobbyModal: React.FC<LobbyModalProps> = ({
           )}
         </div>
       </div>
-      <GameGuideModal game={guideGame} onClose={() => setGuideGame(null)} onStartGame={onSelectGame} />
+      <GameGuideModal game={guideGame} onClose={() => setGuideGame(null)} onStartGame={(game) => { setGuideGame(null); onSelectGame(game); }} />
     </div>
   );
 };
