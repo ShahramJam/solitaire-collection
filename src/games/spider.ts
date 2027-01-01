@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   type Card,
   type GameDefinition,
   type GameState,
@@ -57,8 +58,8 @@ export const spiderGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 10,
 
-  setup(): GameState {
-    const deck = createMultiDeck(2, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(2, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = [];
 
     piles.push({

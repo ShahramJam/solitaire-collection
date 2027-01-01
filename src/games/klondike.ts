@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   type GameDefinition,
   type GameState,
@@ -30,8 +31,8 @@ export const klondikeGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 7,
 
-  setup(): GameState {
-    const deck = createMultiDeck(1, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(1, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = [];
 
     piles.push({ id: 'stock', type: 'stock', cards: [], label: 'Stock' });

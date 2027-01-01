@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   rankLabel,
   type Card,
@@ -83,8 +84,8 @@ export const doubleCanfieldGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 9,
 
-  setup(): GameState {
-    const deck = createMultiDeck(2, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(2, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = [];
 
     // 1. Stock & Waste

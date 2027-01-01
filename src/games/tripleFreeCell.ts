@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   type Card,
   type GameDefinition,
@@ -65,8 +66,8 @@ export const tripleFreeCellGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 13,
 
-  setup(): GameState {
-    const deck = createMultiDeck(3, true);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(3, true, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = new Array<Pile>();
 
     for (let fc = 0; fc < 10; fc++) {

@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   type GameDefinition,
   type GameState,
@@ -32,8 +33,8 @@ export const gargantuaGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 9,
 
-  setup(): GameState {
-    const deck = createMultiDeck(2, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(2, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = [];
 
     piles.push({ id: 'stock', type: 'stock', cards: [], label: 'Stock' });

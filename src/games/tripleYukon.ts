@@ -1,5 +1,6 @@
 import {
   createMultiDeck,
+  createSeededRandom,
   isRed,
   type GameDefinition,
   type GameState,
@@ -44,8 +45,8 @@ export const tripleYukonGame: GameDefinition = {
   layoutMode: 'columns',
   maxColumns: 13,
 
-  setup(): GameState {
-    const deck = createMultiDeck(3, false);
+  setup(seed?: number): GameState {
+    const deck = createMultiDeck(3, false, seed === undefined ? Math.random : createSeededRandom(seed));
     const piles: Pile[] = new Array<Pile>();
 
     const suits = Array.of<Suit>('spades', 'hearts', 'diamonds', 'clubs');
