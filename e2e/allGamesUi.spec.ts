@@ -127,6 +127,8 @@ test.describe('All 14 Games — Real Browser UI & Layout Audit', () => {
 
 
   test('keeps multi-deck boards usable in a contained horizontal scroller on phone and laptop widths', async ({ page }) => {
+    // Each viewport reload must start without a prior game's autosave blocking the lobby.
+    await page.addInitScript(() => localStorage.removeItem('solitaire-collection-active-game-v1'));
     for (const viewport of [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1366, height: 900 }]) {
       await page.setViewportSize(viewport);
       await page.goto('./');

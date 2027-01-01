@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio';
 import { advanceBowlingRoll, type BowlingCustomState } from '../games/bowlingSolitaire';
 import { klondikeGame } from '../games/klondike';
+import { ROSTER } from '../data/roster';
+import { clearSavedGame, loadSavedGame, saveActiveGame, type SavedGame } from '../savedGame';
 import { clearAllStats, loadAllStats, recordGameStarted, recordGameWin, type StatsMap } from '../stats';
 import { finishGameSession, startGameSession } from '../gameHistory';
 import { loadDailyChallengeProgress, recordDailyChallengeWin, type DailyChallengeProgress } from '../dailyChallenge';
@@ -12,6 +14,7 @@ import { cloneGameStateSnapshot } from '../utils/pileHelpers';
 type MoveResultWithCustom = MoveResult & { custom?: Record<string, unknown> };
 
 export function useSolitaireEngine(isPaused: boolean) {
+  const [pendingSavedGame, setPendingSavedGame] = useState<SavedGame | null>(() => loadSavedGame());
   const [activeGame, setActiveGame] = useState<GameDefinition>(klondikeGame);
   const [gameState, setGameState] = useState<GameState>(() => klondikeGame.setup());
   const [history, setHistory] = useState<GameState[]>([]);
@@ -96,12 +99,32 @@ export function useSolitaireEngine(isPaused: boolean) {
   }, [autoFoundationEnabled, autoCompleting, gameState, activeGame, isPaused]);
 
   useEffect(() => {
+    if (pendingSavedGame) return;
+    if (gameState.won) {
+      clearSavedGame();
+      return;
+    }
+    if (!activeSessionIdRef.current) return;
+    saveActiveGame({
+      gameId: activeGame.id,
+      state: gameState,
+      history,
+      redoHistory,
+      elapsedSeconds,
+      dailyChallengeDate: activeDailyChallengeDate,
+      sessionId: activeSessionIdRef.current,
+    });
+  }, [activeGame, gameState, history, redoHistory, elapsedSeconds, activeDailyChallengeDate, pendingSavedGame]);
+
+  useEffect(() => {
     if (gameState.won || isOutOfMoves || isPaused) return;
     const timer = window.setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
   }, [gameState.won, isOutOfMoves, isPaused, activeGame]);
 
   const handleNewGame = (game: GameDefinition = activeGame, seed?: number, dailyChallengeDate?: string) => {
+    clearSavedGame();
+    setPendingSavedGame(null);
     hasRecordedWinRef.current = false;
     activeSessionIdRef.current = startGameSession(game.id);
     activeDailyChallengeDateRef.current = dailyChallengeDate ?? null;
@@ -117,6 +140,31 @@ export function useSolitaireEngine(isPaused: boolean) {
     setAutoCompleting(false);
     setAutoFoundationEnabled(false);
     soundEngine.playCardSlide();
+  };
+
+  const resumeSavedGame = () => {
+    if (!pendingSavedGame) return;
+    const game = ROSTER.find((entry) => entry.id === pendingSavedGame.gameId)?.game;
+    if (!game) {
+      clearSavedGame();
+      setPendingSavedGame(null);
+      return;
+    }
+    setActiveGame(game);
+    setGameState(pendingSavedGame.state);
+    setHistory(pendingSavedGame.history);
+    setRedoHistory(pendingSavedGame.redoHistory);
+    setElapsedSeconds(pendingSavedGame.elapsedSeconds);
+    activeSessionIdRef.current = pendingSavedGame.sessionId;
+    activeDailyChallengeDateRef.current = pendingSavedGame.dailyChallengeDate;
+    setActiveDailyChallengeDate(pendingSavedGame.dailyChallengeDate);
+    hasRecordedWinRef.current = pendingSavedGame.state.won;
+    setPendingSavedGame(null);
+  };
+
+  const discardSavedGame = () => {
+    clearSavedGame();
+    setPendingSavedGame(null);
   };
 
   const handleUndo = () => {
@@ -210,6 +258,9 @@ export function useSolitaireEngine(isPaused: boolean) {
   return {
     activeGame,
     gameState,
+    pendingSavedGame,
+    resumeSavedGame,
+    discardSavedGame,
     history,
     canRedo: redoHistory.length > 0,
     selected,
