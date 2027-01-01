@@ -15,6 +15,7 @@ import { loadGameplaySettings, saveGameplaySettings, type GameplaySettings } fro
 import { TopBar } from './components/TopBar';
 import type { BowlingCustomState } from './games/bowlingSolitaire';
 import { freecellGame } from './games/freecell';
+import { getSavedGameTitle } from './savedGame';
 import { getDailyChallengeDate, getDailyChallengeSeed } from './dailyChallenge';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { usePointerDrag } from './hooks/usePointerDrag';
@@ -166,6 +167,31 @@ export function App() {
       className="min-h-screen w-full felt-table text-amber-50 flex flex-col overflow-x-hidden touch-auto transition-colors duration-300"
     >
       <a href="#game-board" className="skip-link">Skip to game board</a>
+      {engine.pendingSavedGame && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#020d09]/90 p-4 backdrop-blur-md">
+          <section role="dialog" aria-modal="true" aria-labelledby="resume-game-title" className="w-full max-w-md rounded-2xl border border-amber-200/25 bg-[#082f24] p-6 shadow-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-100/55">Welcome back</p>
+            <h2 id="resume-game-title" className="mt-2 text-2xl font-bold text-amber-100">Resume your game?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-emerald-100/70">
+              We found an unfinished {getSavedGameTitle(engine.pendingSavedGame)} game saved on this device.
+              Your exact board, move history, undo/redo and timer are ready to restore.
+            </p>
+            <p className="mt-3 text-xs text-emerald-100/45">
+              {engine.pendingSavedGame.state.moves} moves · {formatTime(engine.pendingSavedGame.elapsedSeconds)} played · Saved {new Date(engine.pendingSavedGame.savedAt).toLocaleString()}
+            </p>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <button type="button" onClick={() => { engine.resumeSavedGame(); drag.resetDrag(); }} className="flex-1 rounded-xl bg-amber-200 px-4 py-3 text-sm font-bold text-emerald-950 transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100">
+                Resume game
+              </button>
+              <button type="button" onClick={engine.discardSavedGame} className="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-emerald-50 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100">
+                Discard saved game
+              </button>
+            </div>
+            <p className="mt-4 text-[10px] text-emerald-100/40">Saved only in this browser. Nothing is uploaded to a server.</p>
+          </section>
+        </div>
+      )}
+
       <TopBar
         activeGame={engine.activeGame}
         gameState={engine.gameState}
