@@ -29,6 +29,8 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Check compressed initial asset budgets
+        run: npm run check:bundle
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Run browser tests
