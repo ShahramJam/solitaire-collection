@@ -24,7 +24,7 @@ describe('game guide modal', () => {
     const onStartGame = vi.fn();
     const game = ROSTER.find((entry) => entry.id === 'klondike')!.game!;
     render(<GameGuideModal game={game} onClose={vi.fn()} onStartGame={onStartGame} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start Klondike' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Klondike →' }));
     expect(onStartGame).toHaveBeenCalledWith(game);
   });
 });
