@@ -83,7 +83,7 @@ export const BowlingBoard: React.FC<BowlingBoardProps> = ({
                   }`}
                 >
                   {topCard ? (
-                    <PlayingCard card={topCard} cardBackId={cardBackId} draggable={false} />
+                    <PlayingCard card={topCard} cardBackId={cardBackId} draggable={false} style={cardWidthStyle} />
                   ) : (
                     <span className="text-xs text-amber-300/40">Empty</span>
                   )}
