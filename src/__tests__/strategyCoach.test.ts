@@ -15,7 +15,7 @@ describe('personal strategy coach', () => {
       entry('b', 'klondike', '2027-01-14T10:00:00.000Z', 'abandoned'),
       entry('c', 'klondike', '2027-01-08T10:00:00.000Z', 'won', 80),
       entry('d', 'freecell', '2027-01-07T10:00:00.000Z', 'abandoned'),
-      entry('e', 'freecell', '2027-01-06T10:00:00.000Z', 'won', 70),
+      entry('e', 'freecell', '2027-01-01T10:00:00.000Z', 'won', 70),
     ];
     expect(getStrategyCoachInsights(history, now)).toMatchObject({
       totalSessions: 5, completedSessions: 5, wins: 3, winRatePercent: 60,
