@@ -8,6 +8,7 @@ interface VictoryModalProps {
   elapsedTimeText: string;
   bowlingCustom?: BowlingCustomState;
   dailyChallengeCompleted?: boolean;
+  celebrationsEnabled?: boolean;
   onNewDeal: () => void;
   onOpenLobby: () => void;
 }
@@ -18,6 +19,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   elapsedTimeText,
   bowlingCustom,
   dailyChallengeCompleted = false,
+  celebrationsEnabled = true,
   onNewDeal,
   onOpenLobby,
 }) => {
@@ -31,9 +33,9 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={dailyChallengeCompleted ? 'Daily Challenge Complete' : bowlingCustom ? '10 Frames Complete' : 'Victory'}
-        className="victory-panel relative overflow-hidden bg-emerald-950 border-2 border-amber-400 rounded-xl p-8 max-w-md w-full text-center shadow-2xl"
+        className={"victory-panel relative overflow-hidden bg-emerald-950 border-2 border-amber-400 rounded-xl p-8 max-w-md w-full text-center shadow-2xl" + (celebrationsEnabled ? "" : " motion-reduce-force")}
       >
-        <div className="victory-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <span key={index} />)}</div>
+        {celebrationsEnabled && <div className="victory-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <span key={index} />)}</div>}
         <div className="relative z-10 text-4xl mb-2">{dailyChallengeCompleted ? '🌟' : '👑'}</div>
         <h2 aria-live="polite" className="relative z-10 text-2xl font-bold text-amber-300 mb-2">
           {dailyChallengeCompleted ? 'Daily Challenge Complete!' : bowlingCustom ? '10 Frames Complete!' : 'Victory!'}
