@@ -121,3 +121,19 @@ test('loads statistics insights only when a player opens History', async ({ page
   await expect(page.getByText('Your last seven days')).toBeVisible();
   await expect.poll(() => javascriptRequests.size).toBeGreaterThan(initialJavaScriptRequests);
 });
+
+
+test('boots and completes a basic move cycle without uncaught browser exceptions', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Klondike' })).toBeVisible();
+
+  const stockSlot = page.locator('.card-slot--utility').first();
+  await stockSlot.click();
+  await page.getByRole('button', { name: /Undo/i }).click();
+  await expect(page.getByRole('button', { name: /Undo/i })).toBeDisabled();
+
+  expect(pageErrors, 'uncaught browser exceptions').toEqual([]);
+});
