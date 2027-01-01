@@ -168,8 +168,8 @@ test('audits every solitaire variant for responsive layout and consistent card d
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
 
     const layout = await page.evaluate(() => {
-      const card = document.querySelector<HTMLElement>('.playing-card-face-up');
-      const slot = document.querySelector<HTMLElement>('.card-slot');
+      const card = document.querySelector<HTMLElement>('#game-board .playing-card-face-up');
+      const slot = document.querySelector<HTMLElement>('#game-board .card-slot');
       const cardRect = card?.getBoundingClientRect();
       const slotRect = slot?.getBoundingClientRect();
       return {
