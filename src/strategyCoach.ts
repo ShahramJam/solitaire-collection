@@ -152,7 +152,7 @@ export function getGameRecommendations(
       recommendations.push({
         gameId: leastPlayed.gameId,
         kind: 'explore',
-        reason: `You have completed only ${leastPlayed.played} games in this variant, fewer than the rest of your collection. Give it another session.`,
+        reason: `You have completed only ${leastPlayed.played} ${leastPlayed.played === 1 ? 'game' : 'games'} in this variant, fewer than the rest of your collection. Give it another session.`,
       });
     }
   }
