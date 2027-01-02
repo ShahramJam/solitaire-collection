@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   // GitHub Pages uses the repository subpath by default; Azure Static Web Apps can build with VITE_BASE_PATH=/.
-  base: process.env.VITE_BASE_PATH || '/solitaire-collection/',
+  base: process.env.AZURE_STATIC_WEB_APPS ? '/' : '/solitaire-collection/',
   plugins: [react(), tailwindcss()],
   build: {
     manifest: true,
@@ -15,3 +15,5 @@ export default defineConfig({
     include: ['src/__tests__/**/*.test.{ts,tsx}'],
   },
 });
+
+  
