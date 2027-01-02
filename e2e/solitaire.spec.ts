@@ -202,3 +202,31 @@ test('audits every solitaire variant for responsive layout and consistent card d
     }
   }
 });
+
+
+test.describe('Solitaire guide discovery', () => {
+  test('searches guides and filters by game family', async ({ page }) => {
+    await page.goto('./guides/');
+    await expect(page.getByRole('heading', { name: 'Find your next solitaire game' })).toBeVisible();
+
+    const search = page.getByRole('searchbox', { name: 'Search games and guides' });
+    await search.fill('big spider');
+    await expect(page.locator('#guide-count')).toHaveText('Showing 1 of 14 games');
+    await expect(page.getByRole('link', { name: 'Big Spider Solitaire' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Klondike Solitaire' })).toHaveCount(0);
+
+    await search.clear();
+    await page.getByRole('button', { name: 'FreeCell-style' }).click();
+    await expect(page.locator('#guide-count')).toHaveText('Showing 2 of 14 games');
+    await expect(page.getByRole('link', { name: 'FreeCell' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Triple FreeCell Solitaire' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'FreeCell-style' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('offers related game guides from an individual guide', async ({ page }) => {
+    await page.goto('./guides/klondike.html');
+    await expect(page.getByRole('heading', { name: 'Related solitaire games' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Gargantua Solitaire' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Search and filter all 14 solitaire guides' })).toBeVisible();
+  });
+});
