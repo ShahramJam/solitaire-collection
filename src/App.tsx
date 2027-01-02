@@ -26,6 +26,7 @@ import { CARD_BACK_THEMES, FELT_THEMES, type CardBackId, type FeltThemeId } from
 import type { GameDefinition } from './types';
 import { findAvailableMoves, findBestHintMove, type HintMove } from './utils/boardChecks';
 import { explainHintMove } from './utils/hintExplanations';
+import { APP_VERSION } from './version';
 
 function loadFeltThemeId(): FeltThemeId {
   const saved = localStorage.getItem('solitaire-felt');
@@ -332,6 +333,7 @@ export function App() {
           <a className="rounded underline decoration-emerald-100/30 underline-offset-4 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" href={`${import.meta.env.BASE_URL}guides/index.html`}>Game guides &amp; strategy</a>
           <a className="rounded underline decoration-emerald-100/30 underline-offset-4 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy notice</a>
         </div>
+        <p className="mt-2 text-[10px] tracking-wide text-emerald-100/35">Version {APP_VERSION}</p>
       </footer>
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">

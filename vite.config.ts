@@ -6,6 +6,9 @@ export default defineConfig({
   // GitHub Pages uses the repository subpath by default; Azure Static Web Apps can build with VITE_BASE_PATH=/.
   base: process.env.AZURE_STATIC_WEB_APPS ? '/' : '/solitaire-collection/',
   plugins: [react(), tailwindcss()],
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION || '1.0.0'),
+  },
   build: {
     manifest: true,
   },
