@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_version: ${{ steps.release-version.outputs.version }}
+      publish_release: ${{ steps.release-version.outputs.publish_release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -31,26 +32,42 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Determine next release version
+      - name: Determine SemVer release version from Conventional Commits
         id: release-version
         shell: bash
         run: |
-          VERSION="$(node <<'NODE'
+          node <<'NODE'
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const baseline = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-          const latest = execFileSync('git', ['tag', '--list', 'v[0-9]*', '--sort=-version:refname'], { encoding: 'utf8' }).trim().split('\n')[0];
-          if (!latest) {
-            process.stdout.write(baseline);
-          } else {
+          const tags = execFileSync('git', ['tag', '--list', 'v[0-9]*', '--sort=-version:refname'], { encoding: 'utf8' }).trim();
+          const latest = tags ? tags.split('\n')[0] : '';
+          let version = baseline;
+          let publish = true;
+
+          if (latest) {
             const match = latest.match(/^v(\d+)\.(\d+)\.(\d+)$/);
             if (!match) throw new Error(`Invalid latest release tag: ${latest}`);
-            process.stdout.write(`${match[1]}.${Number(match[2]) + 1}.0`);
+            const [major, minor, patch] = match.slice(1).map(Number);
+            const commits = execFileSync('git', ['log', '--format=%s%n%b', `${latest}..HEAD`], { encoding: 'utf8' });
+            const messages = commits.split('\n');
+            const breaking = /BREAKING CHANGE:|BREAKING-CHANGE:/i.test(commits) ||
+              messages.some(line => /^[a-z]+(?:\([^)]+\))?!:\s/.test(line));
+            const feature = messages.some(line => /^feat(?:\([^)]+\))?:\s/.test(line));
+            const patchChange = messages.some(line => /^(?:fix|perf|revert)(?:\([^)]+\))?:\s/.test(line));
+
+            if (breaking) version = `${major + 1}.0.0`;
+            else if (feature) version = `${major}.${minor + 1}.0`;
+            else if (patchChange) version = `${major}.${minor}.${patch + 1}`;
+            else {
+              version = `${major}.${minor}.${patch}`;
+              publish = false;
+            }
           }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\npublish_release=${publish}\n`);
+          console.log(`Deploying version ${version}; publish release: ${publish}`);
           NODE
-          )"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Preparing Solitaire Collection v$VERSION"
       - name: Lint
         run: npm run lint
       - name: Run unit tests
@@ -85,7 +102,8 @@ jobs:
         uses: actions/deploy-pages@v5
 
   publish-release:
-    name: Publish version tag and release
+    name: Publish SemVer tag and release
+    if: needs.validate.outputs.publish_release == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
