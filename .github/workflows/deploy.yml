@@ -43,7 +43,7 @@ jobs:
           if (!latest) {
             process.stdout.write(baseline);
           } else {
-            const match = latest.match(/^v(\d+)\\.(\d+)\\.(\d+)$/);
+            const match = latest.match(/^v(\d+)\.(\d+)\.(\d+)$/);
             if (!match) throw new Error(`Invalid latest release tag: ${latest}`);
             process.stdout.write(`${match[1]}.${Number(match[2]) + 1}.0`);
           }
