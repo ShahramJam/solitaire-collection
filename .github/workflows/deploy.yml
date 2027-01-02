@@ -39,11 +39,11 @@ jobs:
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const baseline = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-          const latest = execFileSync('git', ['tag', '--list', 'v[0-9]*', '--sort=-version:refname'], { encoding: 'utf8' }).trim().split('\\n')[0];
+          const latest = execFileSync('git', ['tag', '--list', 'v[0-9]*', '--sort=-version:refname'], { encoding: 'utf8' }).trim().split('\n')[0];
           if (!latest) {
             process.stdout.write(baseline);
           } else {
-            const match = latest.match(/^v(\\d+)\\.(\\d+)\\.(\\d+)$/);
+            const match = latest.match(/^v(\d+)\\.(\d+)\\.(\d+)$/);
             if (!match) throw new Error(`Invalid latest release tag: ${latest}`);
             process.stdout.write(`${match[1]}.${Number(match[2]) + 1}.0`);
           }
