@@ -1,6 +1,7 @@
 import React from 'react';
 import type { AudioSettings } from '../../audioSettings';
 import type { GameplaySettings } from '../../gameSettings';
+import { APP_VERSION } from '../../version';
 
 interface SettingsModalProps {
   open: boolean;
@@ -49,7 +50,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, settings, au
           </label>
         </div>
       </div>
-      <p className="mt-5 text-[11px] text-emerald-100/45">These preferences are saved only in this browser.</p>
+      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-emerald-100/45">
+        <span>Royal Solitaire Collection</span>
+        <span>Version {APP_VERSION}</span>
+      </div>
+      <p className="mt-2 text-[11px] text-emerald-100/45">These preferences are saved only in this browser.</p>
       <div className="mt-5 flex justify-end"><button type="button" onClick={onClose} className="min-h-11 rounded-lg bg-amber-400 px-5 py-2 text-sm font-bold text-emerald-950">Done</button></div>
     </section>
   </div>;

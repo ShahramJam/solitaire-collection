@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-production
@@ -16,10 +14,17 @@ concurrency:
 
 jobs:
   validate:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.release-version.outputs.version }}
+      publish_release: ${{ steps.release-version.outputs.publish_release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -27,12 +32,50 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Determine SemVer release version from Conventional Commits
+        id: release-version
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const baseline = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+          const tags = execFileSync('git', ['tag', '--list', 'v[0-9]*', '--sort=-version:refname'], { encoding: 'utf8' }).trim();
+          const latest = tags ? tags.split('\n')[0] : '';
+          let version = baseline;
+          let publish = true;
+
+          if (latest) {
+            const match = latest.match(/^v(\d+)\.(\d+)\.(\d+)$/);
+            if (!match) throw new Error(`Invalid latest release tag: ${latest}`);
+            const [major, minor, patch] = match.slice(1).map(Number);
+            const commits = execFileSync('git', ['log', '--format=%s%n%b', `${latest}..HEAD`], { encoding: 'utf8' });
+            const messages = commits.split('\n');
+            const breaking = /BREAKING CHANGE:|BREAKING-CHANGE:/i.test(commits) ||
+              messages.some(line => /^[a-z]+(?:\([^)]+\))?!:\s/.test(line));
+            const feature = messages.some(line => /^feat(?:\([^)]+\))?:\s/.test(line));
+            const patchChange = messages.some(line => /^(?:fix|perf|revert)(?:\([^)]+\))?:\s/.test(line));
+
+            if (breaking) version = `${major + 1}.0.0`;
+            else if (feature) version = `${major}.${minor + 1}.0`;
+            else if (patchChange) version = `${major}.${minor}.${patch + 1}`;
+            else {
+              version = `${major}.${minor}.${patch}`;
+              publish = false;
+            }
+          }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\npublish_release=${publish}\n`);
+          console.log(`Deploying version ${version}; publish release: ${publish}`);
+          NODE
       - name: Lint
         run: npm run lint
       - name: Run unit tests
         run: npm test
       - name: Build production bundle
         run: npm run build
+        env:
+          VITE_APP_VERSION: ${{ steps.release-version.outputs.version }}
       - name: Check compressed initial asset budgets
         run: npm run check:bundle
       - name: Install Playwright browsers
@@ -45,6 +88,9 @@ jobs:
           path: ./dist
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -54,3 +100,29 @@ jobs:
       - name: Deploy exact validated artifact to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  publish-release:
+    name: Publish SemVer tag and release
+    if: needs.validate.outputs.publish_release == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    needs: [validate, deploy]
+    steps:
+      - name: Checkout deployed commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Create GitHub Release after successful deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+        run: |
+          if gh release view "v$RELEASE_VERSION" >/dev/null 2>&1; then
+            echo "Release v$RELEASE_VERSION already exists; leaving it unchanged."
+          else
+            gh release create "v$RELEASE_VERSION" \
+              --target "$GITHUB_SHA" \
+              --title "Solitaire Collection v$RELEASE_VERSION" \
+              --generate-notes
+          fi
