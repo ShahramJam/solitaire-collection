@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://shahramjam.github.io/solitaire-collection/</loc>
-  </url>
-  <url>
-    <loc>https://shahramjam.github.io/solitaire-collection/privacy.html</loc>
-  </url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/privacy.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/index.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/klondike.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/freecell.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/bowling.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/accordion.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/spider.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/forty-thieves.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/double-canfield.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/gargantua.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/triple-klondike.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/triple-yukon.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/triple-freecell.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/quad-klondike.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/big-spider.html</loc></url>
+  <url><loc>https://shahramjam.github.io/solitaire-collection/guides/four-deck-forty-thieves.html</loc></url>
 </urlset>

@@ -328,7 +328,10 @@ export function App() {
 
       <footer className="w-full border-t border-emerald-100/10 px-4 py-4 text-center text-xs text-emerald-100/55">
         <p>Royal Solitaire Collection · Your games and progress stay in this browser.</p>
-        <a className="mt-1 inline-block rounded underline decoration-emerald-100/30 underline-offset-4 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy notice</a>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <a className="rounded underline decoration-emerald-100/30 underline-offset-4 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" href={`${import.meta.env.BASE_URL}guides/index.html`}>Game guides &amp; strategy</a>
+          <a className="rounded underline decoration-emerald-100/30 underline-offset-4 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy notice</a>
+        </div>
       </footer>
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">

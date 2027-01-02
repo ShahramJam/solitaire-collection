@@ -28,6 +28,11 @@ A React 19 + TypeScript + Vite solitaire suite featuring multiple game variants,
 - `src/assets/audio/` — MP3 tracks bundled/discovered at build time
 - `vite.config.ts` — Vite configuration (`@vitejs/plugin-react`, `@tailwindcss/vite`)
 
+## Game guides
+
+- Browse the [14 solitaire rules and strategy guides](guides/index.html) for objectives and beginner tips.
+- Each guide links back to the playable collection; exact variant rules remain available in the in-game Rules panel.
+
 ## Install and offline play
 
 On supported browsers, use the browser's Install App option to add the collection to your home screen or desktop. After the first successful online load, the service worker caches the app shell and visited game assets so the collection can reopen offline. Game progress, statistics, favorites, and recent games remain local to that browser; they are not synchronized between devices.
